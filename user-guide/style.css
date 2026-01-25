@@ -1,0 +1,715 @@
+/*
+    V-8 Scanner User Guide - A4 Print Optimized Stylesheet
+    Designed for WeasyPrint PDF Generation
+*/
+
+/* ==================== PAGE SETUP ==================== */
+@page {
+    size: A4;
+    margin: 20mm 18mm 25mm 18mm;
+
+    @bottom-center {
+        content: counter(page);
+        font-family: 'Inter', sans-serif;
+        font-size: 10pt;
+        color: #666;
+    }
+}
+
+@page :first {
+    margin: 0;
+
+    @bottom-center {
+        content: none;
+    }
+}
+
+/* ==================== BASE STYLES ==================== */
+:root {
+    --primary-purple: #9d50bb;
+    --secondary-cyan: #00d4ff;
+    --dark-bg: #0a0518;
+    --text-main: #1a1a2e;
+    --text-dim: #555;
+    --border-light: #e0e0e0;
+    --glass-bg: #f8f9fa;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 10pt;
+    line-height: 1.5;
+    color: var(--text-main);
+    background: white;
+}
+
+/* ==================== COVER PAGE ==================== */
+.cover-page {
+    page-break-after: always;
+    height: 297mm;
+    width: 210mm;
+    background: linear-gradient(135deg, #0a0518 0%, #1a1a3e 50%, #0a0518 100%);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    overflow: hidden;
+}
+
+.cover-decoration {
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    opacity: 0.15;
+}
+
+.cover-decoration.top-left {
+    top: -100px;
+    left: -100px;
+    background: radial-gradient(circle, var(--primary-purple) 0%, transparent 70%);
+}
+
+.cover-decoration.bottom-right {
+    bottom: -100px;
+    right: -100px;
+    background: radial-gradient(circle, var(--secondary-cyan) 0%, transparent 70%);
+}
+
+.cover-content {
+    text-align: center;
+    z-index: 1;
+}
+
+.logo-container {
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.cover-logo {
+    width: 120px;
+    height: auto;
+}
+
+.logo-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 180px;
+    height: 180px;
+    background: radial-gradient(circle, rgba(157, 80, 187, 0.3) 0%, transparent 70%);
+    border-radius: 50%;
+}
+
+.cover-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 48pt;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--secondary-cyan), var(--primary-purple));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+}
+
+.cover-subtitle {
+    font-size: 14pt;
+    color: rgba(255, 255, 255, 0.7);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+}
+
+.cover-divider {
+    width: 100px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary-purple), var(--secondary-cyan));
+    margin: 0 auto 40px;
+    border-radius: 2px;
+}
+
+.cover-doc-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 24pt;
+    color: white;
+    margin-bottom: 20px;
+}
+
+.cover-version {
+    font-size: 11pt;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 10px;
+}
+
+.cover-author {
+    font-size: 12pt;
+    color: var(--secondary-cyan);
+}
+
+.cover-footer {
+    position: absolute;
+    bottom: 40px;
+    font-size: 9pt;
+    color: rgba(255, 255, 255, 0.4);
+    letter-spacing: 2px;
+}
+
+/* ==================== TABLE OF CONTENTS ==================== */
+.toc-page {
+    page-break-after: always;
+    padding: 40px 0;
+}
+
+.section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22pt;
+    color: var(--primary-purple);
+    margin-bottom: 30px;
+    padding-bottom: 10px;
+    border-bottom: 3px solid var(--primary-purple);
+}
+
+.toc ol {
+    list-style: none;
+    counter-reset: toc-counter;
+}
+
+.toc li {
+    counter-increment: toc-counter;
+    padding: 12px 0;
+    border-bottom: 1px dotted var(--border-light);
+    font-size: 12pt;
+}
+
+.toc li::before {
+    content: counter(toc-counter, decimal-leading-zero);
+    font-family: 'Orbitron', sans-serif;
+    color: var(--primary-purple);
+    font-weight: 700;
+    margin-right: 15px;
+}
+
+.toc a {
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+/* ==================== CONTENT PAGES ==================== */
+.content-page {
+    page-break-before: always;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid var(--primary-purple);
+}
+
+.chapter-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 32pt;
+    font-weight: 900;
+    color: var(--secondary-cyan);
+    opacity: 0.5;
+}
+
+.page-header h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20pt;
+    color: var(--text-main);
+    margin: 0;
+}
+
+h3 {
+    font-size: 13pt;
+    color: var(--primary-purple);
+    margin: 20px 0 12px;
+    padding-left: 12px;
+    border-left: 4px solid var(--primary-purple);
+}
+
+h4 {
+    font-size: 11pt;
+    color: var(--text-main);
+    margin: 15px 0 8px;
+}
+
+p {
+    margin-bottom: 10px;
+    text-align: justify;
+}
+
+.lead {
+    font-size: 12pt;
+    color: var(--text-dim);
+    font-style: italic;
+    padding: 15px 20px;
+    background: var(--glass-bg);
+    border-radius: 8px;
+    border-left: 4px solid var(--secondary-cyan);
+    margin-bottom: 20px;
+}
+
+/* ==================== FEATURE GRID ==================== */
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.feature-card {
+    background: var(--glass-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+}
+
+.feature-icon {
+    font-size: 24pt;
+    margin-bottom: 8px;
+}
+
+.feature-card h4 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10pt;
+    color: var(--primary-purple);
+    margin: 0 0 8px;
+}
+
+.feature-card p {
+    font-size: 9pt;
+    color: var(--text-dim);
+    margin: 0;
+    text-align: center;
+}
+
+/* ==================== LISTS ==================== */
+.capability-list {
+    list-style: none;
+    margin: 15px 0;
+}
+
+.capability-list li {
+    padding: 8px 0 8px 25px;
+    position: relative;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.capability-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--secondary-cyan);
+    font-weight: 700;
+}
+
+ul {
+    margin: 10px 0;
+    padding-left: 25px;
+}
+
+li {
+    margin-bottom: 6px;
+}
+
+/* ==================== TABLES ==================== */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+    font-size: 9pt;
+}
+
+th,
+td {
+    padding: 10px 12px;
+    text-align: left;
+    border: 1px solid var(--border-light);
+}
+
+th {
+    background: var(--primary-purple);
+    color: white;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9pt;
+}
+
+.requirements-table td:first-child,
+.options-table td:first-child,
+.cheat-table td:first-child,
+.defaults-table td:first-child {
+    width: 40%;
+    font-weight: 600;
+}
+
+.cli-table th,
+.evasion-table th,
+.severity-table th {
+    background: linear-gradient(135deg, var(--primary-purple), #7b3fa0);
+}
+
+/* ==================== CODE BLOCKS ==================== */
+pre,
+code {
+    font-family: 'Source Code Pro', 'Courier New', monospace;
+}
+
+code {
+    background: #f0f0f5;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9pt;
+    color: #c7254e;
+}
+
+pre {
+    background: #1a1a2e;
+    color: #00ff88;
+    padding: 15px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 12px 0;
+    font-size: 9pt;
+    line-height: 1.6;
+}
+
+pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+}
+
+.command-block {
+    background: linear-gradient(135deg, #0a0518, #1a1a3e);
+    border-left: 4px solid var(--secondary-cyan);
+}
+
+.output-example {
+    background: #0d0d0d;
+    color: #aaa;
+}
+
+.vuln-high {
+    color: #ff4444;
+    font-weight: 700;
+}
+
+.vuln-medium {
+    color: #ffaa00;
+    font-weight: 700;
+}
+
+/* ==================== STEP BOXES ==================== */
+.step-box {
+    display: flex;
+    gap: 15px;
+    margin: 15px 0;
+    padding: 15px;
+    background: var(--glass-bg);
+    border-radius: 12px;
+    border: 1px solid var(--border-light);
+}
+
+.step-num {
+    width: 35px;
+    height: 35px;
+    background: linear-gradient(135deg, var(--primary-purple), var(--secondary-cyan));
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 14pt;
+    flex-shrink: 0;
+}
+
+.step-content h4 {
+    margin: 0 0 8px;
+    color: var(--text-main);
+}
+
+.step-content pre {
+    margin: 8px 0 0;
+}
+
+/* ==================== EXAMPLE BOXES ==================== */
+.example-box {
+    background: var(--glass-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 12px 15px;
+    margin: 12px 0;
+}
+
+.example-box h4 {
+    margin: 0 0 8px;
+    font-size: 10pt;
+}
+
+.example-box pre {
+    margin: 8px 0;
+}
+
+.example-box p {
+    font-size: 9pt;
+    color: var(--text-dim);
+    margin: 0;
+    font-style: italic;
+}
+
+/* ==================== CALLOUTS ==================== */
+.callout {
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin: 15px 0;
+    font-size: 9pt;
+}
+
+.callout.info {
+    background: #e8f4fd;
+    border-left: 4px solid #2196f3;
+}
+
+.callout.warning {
+    background: #fff8e1;
+    border-left: 4px solid #ff9800;
+}
+
+/* ==================== MODULE CARDS ==================== */
+.module-card {
+    background: var(--glass-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 15px;
+    margin: 15px 0;
+    page-break-inside: avoid;
+}
+
+.module-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.module-icon {
+    font-size: 20pt;
+}
+
+.module-header h3 {
+    margin: 0;
+    padding: 0;
+    border: none;
+    font-size: 12pt;
+}
+
+.module-card ul {
+    margin: 8px 0 0;
+}
+
+.module-card.sqli {
+    border-top: 4px solid #e74c3c;
+}
+
+.module-card.xss {
+    border-top: 4px solid #f39c12;
+}
+
+.module-card.rce {
+    border-top: 4px solid #9b59b6;
+}
+
+.module-card.jwt {
+    border-top: 4px solid #3498db;
+}
+
+.module-card.ssrf {
+    border-top: 4px solid #1abc9c;
+}
+
+/* ==================== EVASION TABLE ==================== */
+.level-low {
+    color: #27ae60;
+    font-weight: 700;
+}
+
+.level-medium {
+    color: #f39c12;
+    font-weight: 700;
+}
+
+.level-high {
+    color: #e74c3c;
+    font-weight: 700;
+}
+
+/* ==================== CHAIN DIAGRAM ==================== */
+.chain-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px 0;
+    padding: 20px;
+    background: var(--glass-bg);
+    border-radius: 12px;
+}
+
+.chain-step {
+    background: white;
+    border: 2px solid var(--primary-purple);
+    border-radius: 10px;
+    padding: 12px 15px;
+    text-align: center;
+    min-width: 100px;
+}
+
+.chain-num {
+    display: block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14pt;
+    color: var(--primary-purple);
+    font-weight: 700;
+}
+
+.chain-step p {
+    font-size: 8pt;
+    margin: 5px 0 0;
+    text-align: center;
+}
+
+.chain-arrow {
+    color: var(--secondary-cyan);
+    font-size: 16pt;
+    font-weight: 700;
+}
+
+/* ==================== REPORT & SEVERITY ==================== */
+.report-section {
+    background: var(--glass-bg);
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin: 12px 0;
+}
+
+.report-section h4 {
+    margin: 0 0 8px;
+}
+
+.report-section p,
+.report-section ul {
+    margin: 0;
+    font-size: 9pt;
+}
+
+.severity-critical {
+    background: #ffebee;
+    color: #c62828;
+    font-weight: 700;
+    text-align: center;
+}
+
+.severity-high {
+    background: #fff3e0;
+    color: #ef6c00;
+    font-weight: 700;
+    text-align: center;
+}
+
+.severity-medium {
+    background: #fffde7;
+    color: #f9a825;
+    font-weight: 700;
+    text-align: center;
+}
+
+.severity-low {
+    background: #e3f2fd;
+    color: #1565c0;
+    font-weight: 700;
+    text-align: center;
+}
+
+.severity-info {
+    background: #f3e5f5;
+    color: #7b1fa2;
+    font-weight: 700;
+    text-align: center;
+}
+
+/* ==================== TROUBLESHOOTING ==================== */
+.trouble-item {
+    background: var(--glass-bg);
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin: 10px 0;
+    border-left: 4px solid var(--secondary-cyan);
+}
+
+.trouble-item h4 {
+    margin: 0 0 6px;
+    color: #c62828;
+    font-size: 10pt;
+}
+
+.trouble-item p {
+    margin: 0;
+    font-size: 9pt;
+}
+
+/* ==================== FOOTER ==================== */
+.footer-box {
+    margin-top: 30px;
+    padding: 20px;
+    background: linear-gradient(135deg, #0a0518, #1a1a3e);
+    color: white;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.footer-box p {
+    margin: 5px 0;
+    font-size: 9pt;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.footer-box p:first-child {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11pt;
+    color: var(--secondary-cyan);
+}
+
+/* ==================== PRINT UTILITIES ==================== */
+@media print {
+    body {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .content-page {
+        page-break-before: always;
+    }
+
+    .module-card,
+    .step-box,
+    .example-box,
+    .trouble-item {
+        page-break-inside: avoid;
+    }
+}
