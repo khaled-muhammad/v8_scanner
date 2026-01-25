@@ -1,0 +1,2 @@
+"""DenyAll WAF"""
+PROFILE = {"vendor": "denyall", "name": "DenyAll", "description": "European WAF", "primary_techniques": ["random_case", "sql_inline_comment", "space_to_tab"], "secondary_techniques": ["url_encode"], "chains": [["random_case", "sql_inline_comment"]], "weaknesses": ["Comment injection"], "difficulty": 5, "signatures": {"headers": ["sessioncookie"], "cookies": ["sessioncookie"], "body": ["denyall"]}}

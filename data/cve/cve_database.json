@@ -1,0 +1,8 @@
+{
+    "sqli": [
+        {"id": "CVE-2019-1234", "cvss": 9.8, "description": "SQL Injection in ...", "remediation": "Use parameterized queries.", "published": "2019-05-01"}
+    ],
+    "xss": [
+        {"id": "CVE-2020-5678", "cvss": 6.1, "description": "Reflected XSS in ...", "remediation": "Properly encode output.", "published": "2020-07-15"}
+    ]
+}

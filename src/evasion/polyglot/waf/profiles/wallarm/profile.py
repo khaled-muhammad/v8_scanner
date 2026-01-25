@@ -1,0 +1,2 @@
+"""Wallarm WAF"""
+PROFILE = {"vendor": "wallarm", "name": "Wallarm", "description": "AI-powered WAF", "primary_techniques": ["triple_url_encode", "overlong_utf8", "sql_inline_comment"], "secondary_techniques": ["unicode_escape", "null_byte_inject"], "chains": [["triple_url_encode", "sql_inline_comment"]], "weaknesses": ["Complex encoding", "Novel patterns"], "difficulty": 8, "signatures": {"headers": ["x-wallarm-waf-check"], "cookies": [], "body": ["wallarm"]}}

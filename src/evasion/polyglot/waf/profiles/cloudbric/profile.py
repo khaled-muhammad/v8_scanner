@@ -1,0 +1,2 @@
+"""Cloudbric WAF"""
+PROFILE = {"vendor": "cloudbric", "name": "Cloudbric", "description": "AI-based WAF from Penta Security", "primary_techniques": ["triple_url_encode", "overlong_utf8", "mysql_version_comment"], "secondary_techniques": ["unicode_escape"], "chains": [["triple_url_encode", "mysql_version_comment"]], "weaknesses": ["Complex encoding"], "difficulty": 7, "signatures": {"headers": ["cloudbric"], "cookies": ["cloudbric-waf-token"], "body": ["cloudbric"]}}

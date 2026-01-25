@@ -1,0 +1,2 @@
+"""EdgeCast WAF"""
+PROFILE = {"vendor": "edgecast", "name": "EdgeCast/Verizon", "description": "Verizon Digital Media", "primary_techniques": ["double_url_encode", "unicode_escape", "random_case"], "secondary_techniques": ["space_to_comment"], "chains": [["double_url_encode", "unicode_escape"]], "weaknesses": ["Multi-layer encoding"], "difficulty": 6, "signatures": {"headers": ["x-ec-custom-error"], "cookies": [], "body": ["edgecast"]}}

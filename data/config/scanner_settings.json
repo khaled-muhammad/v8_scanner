@@ -1,0 +1,98 @@
+{
+    "sqli": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 28,
+        "payload_level": "Aggressive",
+        "detect_blind": true,
+        "detect_error_based": true,
+        "detect_time_based": true,
+        "custom_payloads": "",
+        "depth": 5
+    },
+    "xss": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 15,
+        "payload_level": "Aggressive",
+        "test_dom": true,
+        "test_reflected": true,
+        "test_stored": true,
+        "custom_payloads": "",
+        "depth": 2
+    },
+    "lfi": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 10,
+        "payload_level": "Moderate",
+        "test_path_traversal": true,
+        "test_null_byte": true,
+        "custom_payloads": "",
+        "depth": 3
+    },
+    "rce": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 10,
+        "payload_level": "Moderate",
+        "test_command_injection": true,
+        "test_code_injection": true,
+        "custom_payloads": "",
+        "depth": 3
+    },
+    "ssrf": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 10,
+        "payload_level": "Moderate",
+        "test_http": true,
+        "test_file": true,
+        "custom_payloads": "",
+        "depth": 3
+    },
+    "idor": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 10,
+        "test_numeric": true,
+        "test_uuid": true,
+        "incremental_testing": true
+    },
+    "csrf": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 10,
+        "test_forms": true,
+        "test_headers": true
+    },
+    "bac": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 10,
+        "test_horizontal": true,
+        "test_vertical": true
+    },
+    "open_redirect": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 10,
+        "payload_level": "Moderate",
+        "test_javascript": true,
+        "custom_payloads": ""
+    },
+    "http_header_injection": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 10,
+        "test_response_splitting": true,
+        "test_header_injection": true
+    },
+    "bug_bounty": {
+        "enabled": true,
+        "scan_depth": 3,
+        "timeout": 10,
+        "aggressive_mode": false,
+        "report_low_severity": false
+    }
+}

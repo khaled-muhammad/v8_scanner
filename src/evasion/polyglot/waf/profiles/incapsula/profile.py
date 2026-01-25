@@ -1,0 +1,2 @@
+"""Incapsula WAF (Imperva alias)"""
+PROFILE = {"vendor": "incapsula", "name": "Incapsula (Imperva)", "description": "Alias for Imperva cloud WAF", "primary_techniques": ["double_url_encode", "sql_inline_comment", "random_case"], "secondary_techniques": ["unicode_escape", "mysql_version_comment"], "chains": [["double_url_encode", "sql_inline_comment"], ["random_case", "mysql_version_comment"]], "weaknesses": ["Comment injection", "Case manipulation"], "difficulty": 7, "signatures": {"headers": ["x-iinfo"], "cookies": ["incap_ses", "visid_incap"], "body": ["incapsula"]}}

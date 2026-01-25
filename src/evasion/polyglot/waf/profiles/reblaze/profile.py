@@ -1,0 +1,2 @@
+"""Reblaze WAF"""
+PROFILE = {"vendor": "reblaze", "name": "Reblaze", "description": "Cloud-native WAF", "primary_techniques": ["triple_url_encode", "null_byte_inject", "unicode_escape"], "secondary_techniques": ["overlong_utf8"], "chains": [["triple_url_encode", "null_byte_inject"]], "weaknesses": ["Complex encoding"], "difficulty": 7, "signatures": {"headers": ["rbzid"], "cookies": ["rbzid"], "body": ["reblaze"]}}

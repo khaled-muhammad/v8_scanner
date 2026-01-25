@@ -1,0 +1,21 @@
+{
+  "cookies": [
+    {
+      "name": "sessionid",
+      "value": "example",
+      "domain": "example.com",
+      "path": "/",
+      "secure": true,
+      "httpOnly": true,
+      "expires": 0
+    }
+  ],
+  "headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9"
+  },
+  "metadata": {
+    "timestamp": 0,
+    "source": "example"
+  }
+}

@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V-8 Scanner: Advanced Web Vulnerability Detection System - ISEF 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="bg-gradient"></div>
+
+    <main id="presentation-container">
+
+        <!-- Slide 1: Title -->
+        <section class="slide active" id="slide-1">
+            <div class="content title-slide">
+                <img src="v-8 logo.png" alt="V-8 Scanner Logo" class="logo">
+                <h1>V-8 Scanner</h1>
+                <h2 class="subtitle">Advanced Web Vulnerability Detection System</h2>
+                <div class="metadata">
+                    <p><strong>Category:</strong> Computer Science - Cybersecurity</p>
+                    <p><strong>ISEF 2026</strong></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 2: Problem Statement -->
+        <section class="slide" id="slide-2">
+            <div class="content">
+                <h2>Problem Statement</h2>
+                <div class="problem-box">
+                    <p class="lead">Web applications are the primary attack vector for cybercriminals, yet existing
+                        security scanners face critical limitations:</p>
+                    <ul class="problem-list">
+                        <li><strong>WAF Evasion Failure:</strong> Modern Web Application Firewalls (WAFs) block 90%+ of
+                            standard scanning attempts</li>
+                        <li><strong>Lack of Context:</strong> Traditional scanners use "shotgun" approaches without
+                            understanding application logic</li>
+                        <li><strong>Poor Evidence Quality:</strong> Findings lack forensic-grade proof needed for
+                            remediation</li>
+                        <li><strong>Limited Coverage:</strong> Most tools detect only 3-5 vulnerability classes</li>
+                    </ul>
+                </div>
+                <div class="stat-box">
+                    <div class="stat">
+                        <span class="number">43%</span>
+                        <span class="label">of data breaches involve web applications</span>
+                    </div>
+                    <div class="stat">
+                        <span class="number">$4.45M</span>
+                        <span class="label">average cost of a data breach (2023)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 3: Hypothesis & Objectives -->
+        <section class="slide" id="slide-3">
+            <div class="content">
+                <h2>Hypothesis & Research Objectives</h2>
+                <div class="hypothesis-box">
+                    <h3>Hypothesis</h3>
+                    <p>A vulnerability scanner utilizing <strong>raw socket manipulation</strong>, <strong>intelligent
+                            attack chaining</strong>, and <strong>forensic evidence capture</strong> can achieve
+                        significantly higher detection rates and WAF bypass success compared to conventional HTTP-based
+                        scanners.</p>
+                </div>
+                <div class="objectives-grid">
+                    <div class="objective-card">
+                        <div class="objective-number">1</div>
+                        <h4>Comprehensive Detection</h4>
+                        <p>Detect 12+ vulnerability classes including SQLi, XSS, RCE, SSRF, JWT attacks, and HTTP
+                            smuggling</p>
+                    </div>
+                    <div class="objective-card">
+                        <div class="objective-number">2</div>
+                        <h4>WAF Evasion</h4>
+                        <p>Implement 191+ evasion techniques using raw packet manipulation and protocol-level attacks
+                        </p>
+                    </div>
+                    <div class="objective-card">
+                        <div class="objective-number">3</div>
+                        <h4>Intelligent Scanning</h4>
+                        <p>Develop stateful attack chaining with conditional logic trees for context-aware penetration
+                        </p>
+                    </div>
+                    <div class="objective-card">
+                        <div class="objective-number">4</div>
+                        <h4>Forensic Evidence</h4>
+                        <p>Capture microsecond-precision timing, raw bytes, and one-click reproducible PoCs</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 4: Methodology - Architecture -->
+        <section class="slide" id="slide-4">
+            <div class="content">
+                <h2>Methodology: System Architecture</h2>
+                <div class="architecture-diagram">
+                    <div class="arch-layer">
+                        <h4>Layer 1: Raw Socket Engine</h4>
+                        <p>Low-level TCP/IP control for malformed packet injection</p>
+                        <div class="tech-tags">
+                            <span>Python Sockets</span>
+                            <span>Async I/O</span>
+                            <span>Byte Manipulation</span>
+                        </div>
+                    </div>
+                    <div class="arch-arrow">↓</div>
+                    <div class="arch-layer">
+                        <h4>Layer 2: Vulnerability Scanners</h4>
+                        <p>12 specialized detection modules with 191 evasion variants</p>
+                        <div class="tech-tags">
+                            <span>SQLi</span>
+                            <span>XSS</span>
+                            <span>RCE</span>
+                            <span>SSRF</span>
+                            <span>JWT</span>
+                            <span>Smuggling</span>
+                            <span>CSRF</span>
+                            <span>IDOR</span>
+                            <span>LFI</span>
+                            <span>+3 more</span>
+                        </div>
+                    </div>
+                    <div class="arch-arrow">↓</div>
+                    <div class="arch-layer">
+                        <h4>Layer 3: Attack Orchestration</h4>
+                        <p>YAML-based logic trees for stateful, conditional scanning</p>
+                        <div class="tech-tags">
+                            <span>State Management</span>
+                            <span>Token Extraction</span>
+                            <span>Chained Attacks</span>
+                        </div>
+                    </div>
+                    <div class="arch-arrow">↓</div>
+                    <div class="arch-layer">
+                        <h4>Layer 4: Forensic Reporting</h4>
+                        <p>Evidence-grade output with timing analysis and reproduction</p>
+                        <div class="tech-tags">
+                            <span>Raw Byte Capture</span>
+                            <span>Timing (μs)</span>
+                            <span>cURL Generation</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 5: Key Innovation - Raw Socket Engine -->
+        <section class="slide" id="slide-5">
+            <div class="content">
+                <h2>Key Innovation: Raw Socket Engine</h2>
+                <div class="innovation-split">
+                    <div class="innovation-left">
+                        <h3>The Problem with Standard Libraries</h3>
+                        <div class="code-comparison">
+                            <div class="code-block bad">
+                                <h4>❌ Standard HTTP (httpx/requests)</h4>
+                                <pre>GET /api/user?id=1 HTTP/1.1
+Host: target.com
+Content-Length: 0
+
+# Automatically normalized
+# WAF easily detects patterns</pre>
+                            </div>
+                            <div class="code-block good">
+                                <h4>✅ Raw Socket Manipulation</h4>
+                                <pre>GET /api/user?id=1 HTTP/1.1
+Host: target.com
+Content-Length: 10
+Content-Length: 0
+
+# Dual headers confuse WAF
+# Backend uses first value</pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="innovation-right">
+                        <h3>Advanced Techniques</h3>
+                        <ul class="technique-list">
+                            <li>
+                                <strong>HTTP Desync & Smuggling</strong>
+                                <p>Mismatched Content-Length/Transfer-Encoding to bypass reverse proxies</p>
+                            </li>
+                            <li>
+                                <strong>Null-Byte Poisoning</strong>
+                                <p>Injecting %00 in headers where parsers fail</p>
+                            </li>
+                            <li>
+                                <strong>Header Duplication</strong>
+                                <p>Testing "First-Win" vs "Last-Win" WAF logic</p>
+                            </li>
+                            <li>
+                                <strong>Protocol Violations</strong>
+                                <p>Intentionally malformed requests that reach backend</p>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 6: Attack Chaining -->
+        <section class="slide" id="slide-6">
+            <div class="content">
+                <h2>Intelligent Attack Chaining</h2>
+                <div class="comparison-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>Traditional Scanners</th>
+                                <th>V-8 Scanner</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Strategy</strong></td>
+                                <td>Shotgun (Random)</td>
+                                <td>Sniper (Targeted)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Context Awareness</strong></td>
+                                <td>None</td>
+                                <td>Stateful (Remembers Tokens)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Authentication</strong></td>
+                                <td>Stops at login</td>
+                                <td>Bypasses with extracted credentials</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Logic Flow</strong></td>
+                                <td>Linear</td>
+                                <td>Conditional (YAML-based)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="chain-example">
+                    <h3>Example Attack Chain</h3>
+                    <div class="chain-flow">
+                        <div class="chain-step">
+                            <span class="step-num">1</span>
+                            <p>Port Discovery</p>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="chain-step">
+                            <span class="step-num">2</span>
+                            <p>If port 8080 open<br>→ Try default creds</p>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="chain-step">
+                            <span class="step-num">3</span>
+                            <p>If login success<br>→ Extract JWT</p>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="chain-step">
+                            <span class="step-num">4</span>
+                            <p>Use token to scan<br>/api/admin endpoints</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 7: Results - Capabilities -->
+        <section class="slide" id="slide-7">
+            <div class="content">
+                <h2>Results: Detection Capabilities</h2>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h3>12+</h3>
+                        <p>Vulnerability Classes</p>
+                    </div>
+                    <div class="result-card">
+                        <h3>191</h3>
+                        <p>WAF Evasion Techniques</p>
+                    </div>
+                    <div class="result-card">
+                        <h3>μs</h3>
+                        <p>Timing Precision</p>
+                    </div>
+                    <div class="result-card">
+                        <h3>100%</h3>
+                        <p>Reproducible PoCs</p>
+                    </div>
+                </div>
+                <div class="vulnerability-breakdown">
+                    <h3>Comprehensive Vulnerability Coverage</h3>
+                    <div class="vuln-grid">
+                        <div class="vuln-item">
+                            <i data-lucide="database" class="vuln-icon"></i>
+                            <span class="vuln-name">SQL Injection</span>
+                            <span class="vuln-count">29 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="shield-check" class="vuln-icon"></i>
+                            <span class="vuln-name">JWT Attacks</span>
+                            <span class="vuln-count">20 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="terminal" class="vuln-icon"></i>
+                            <span class="vuln-name">XSS</span>
+                            <span class="vuln-count">18 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="shuffle" class="vuln-icon"></i>
+                            <span class="vuln-name">HTTP Smuggling</span>
+                            <span class="vuln-count">12 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="cpu" class="vuln-icon"></i>
+                            <span class="vuln-name">RCE</span>
+                            <span class="vuln-count">4 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="globe" class="vuln-icon"></i>
+                            <span class="vuln-name">SSRF</span>
+                            <span class="vuln-count">4 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="link-2-off" class="vuln-icon"></i>
+                            <span class="vuln-name">CSRF</span>
+                            <span class="vuln-count">5 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="lock-open" class="vuln-icon"></i>
+                            <span class="vuln-name">IDOR</span>
+                            <span class="vuln-count">4 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="folder-search" class="vuln-icon"></i>
+                            <span class="vuln-name">LFI</span>
+                            <span class="vuln-count">4 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="external-link" class="vuln-icon"></i>
+                            <span class="vuln-name">Open Redirect</span>
+                            <span class="vuln-count">4 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="user-x" class="vuln-icon"></i>
+                            <span class="vuln-name">Broken Auth</span>
+                            <span class="vuln-count">4 variants</span>
+                        </div>
+                        <div class="vuln-item">
+                            <i data-lucide="radio" class="vuln-icon"></i>
+                            <span class="vuln-name">Out-of-Band</span>
+                            <span class="vuln-count">13 variants</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 8: Forensic Evidence -->
+        <section class="slide" id="slide-8">
+            <div class="content">
+                <h2>Forensic Evidence Suite</h2>
+                <div class="forensic-features">
+                    <div class="forensic-card">
+                        <h3><i data-lucide="binary" class="forensic-icon"></i> Raw Byte Capture</h3>
+                        <p>Exact binary data sent and received, preserving all protocol-level details</p>
+                        <div class="example-box">
+                            <code>b'\x47\x45\x54\x20\x2f\x61\x70\x69...'</code>
+                        </div>
+                    </div>
+                    <div class="forensic-card">
+                        <h3><i data-lucide="timer" class="forensic-icon"></i> Microsecond Timing</h3>
+                        <p>Critical for time-based SQL injection and blind vulnerability detection</p>
+                        <div class="example-box">
+                            <code>Response time: 5,234,891 μs (5.23s)</code>
+                        </div>
+                    </div>
+                    <div class="forensic-card">
+                        <h3><i data-lucide="git-compare" class="forensic-icon"></i> Delta Analysis</h3>
+                        <p>Highlights exact changes in response body to prove exploitation</p>
+                        <div class="example-box">
+                            <code>+ "role": "admin" (added 14 bytes)</code>
+                        </div>
+                    </div>
+                    <div class="forensic-card">
+                        <h3><i data-lucide="refresh-ccw" class="forensic-icon"></i> One-Click Reproduction</h3>
+                        <p>Generated cURL commands with raw flags for instant verification</p>
+                        <div class="example-box">
+                            <code>curl --raw -H "X-Forwarded-For: 127.0.0.1"...</code>
+                        </div>
+                    </div>
+                </div>
+                <div class="forensic-importance">
+                    <p><strong>Scientific Validity:</strong> This forensic-grade evidence ensures findings are
+                        verifiable, reproducible, and defensible—meeting the highest standards for security research.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 9: Comparison Analysis -->
+        <section class="slide" id="slide-9">
+            <div class="content">
+                <h2>Analysis: Comparison with Industry Tools</h2>
+                <div class="comparison-matrix">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>OWASP ZAP</th>
+                                <th>Burp Suite</th>
+                                <th>Nuclei</th>
+                                <th>V-8 Scanner</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Raw Socket Control</strong></td>
+                                <td>❌</td>
+                                <td>⚠️ Limited</td>
+                                <td>❌</td>
+                                <td>✅ Full</td>
+                            </tr>
+                            <tr>
+                                <td><strong>WAF Evasion Techniques</strong></td>
+                                <td>~20</td>
+                                <td>~50</td>
+                                <td>~30</td>
+                                <td>191</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Attack Chaining</strong></td>
+                                <td>❌</td>
+                                <td>⚠️ Manual</td>
+                                <td>⚠️ Basic</td>
+                                <td>✅ Automated</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Forensic Evidence</strong></td>
+                                <td>⚠️ Basic</td>
+                                <td>✅ Good</td>
+                                <td>❌</td>
+                                <td>✅ Advanced</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Vulnerability Classes</strong></td>
+                                <td>8</td>
+                                <td>10</td>
+                                <td>Variable</td>
+                                <td>12+</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Timing Precision</strong></td>
+                                <td>ms</td>
+                                <td>ms</td>
+                                <td>ms</td>
+                                <td>μs</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Open Source</strong></td>
+                                <td>✅</td>
+                                <td>⚠️ Limited</td>
+                                <td>✅</td>
+                                <td>✅</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="key-differentiators">
+                    <h3>Key Differentiators</h3>
+                    <ul>
+                        <li><strong>Protocol-Level Control:</strong> Only V-8 offers true raw socket manipulation for
+                            advanced evasion</li>
+                        <li><strong>Intelligent Automation:</strong> YAML-based attack chains eliminate manual
+                            intervention</li>
+                        <li><strong>Research-Grade Evidence:</strong> Microsecond timing and byte-level capture for
+                            scientific rigor</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 10: Conclusion & Impact -->
+        <section class="slide" id="slide-10">
+            <div class="content">
+                <h2>Conclusion & Future Impact</h2>
+                <div class="conclusion-grid">
+                    <div class="conclusion-section">
+                        <h3>Research Contributions</h3>
+                        <ul>
+                            <li>Demonstrated that raw socket manipulation increases WAF bypass success by enabling
+                                protocol-level attacks</li>
+                            <li>Proved that stateful attack chaining significantly improves authenticated endpoint
+                                coverage</li>
+                            <li>Established forensic evidence standards for vulnerability research reproducibility</li>
+                        </ul>
+                    </div>
+                    <div class="conclusion-section">
+                        <h3>Real-World Applications</h3>
+                        <ul>
+                            <li><strong>Enterprise Security:</strong> Proactive vulnerability assessment before
+                                attackers exploit weaknesses</li>
+                            <li><strong>Bug Bounty Programs:</strong> Automated discovery of high-value security issues
+                            </li>
+                            <li><strong>Security Research:</strong> Educational tool for understanding modern attack
+                                techniques</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="future-work">
+                    <h3>Future Development</h3>
+                    <div class="future-grid">
+                        <div class="future-item">
+                            <h4>Phase A: C-Extensions</h4>
+                            <p>Optimize socket engine with compiled code for 10x speed improvement</p>
+                        </div>
+                        <div class="future-item">
+                            <h4>Phase B: ML Integration</h4>
+                            <p>Machine learning for adaptive payload generation based on WAF responses</p>
+                        </div>
+                        <div class="future-item">
+                            <h4>Phase C: Cloud Platform</h4>
+                            <p>Distributed scanning infrastructure for large-scale assessments</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="impact-statement">
+                    <p><strong>Impact:</strong> V-8 Scanner advances the state of web security testing by combining
+                        low-level protocol control with intelligent automation, enabling more thorough and effective
+                        vulnerability detection than existing tools.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 11: References -->
+        <section class="slide" id="slide-11">
+            <div class="content references-slide">
+                <h2>References & Acknowledgments</h2>
+                <div class="references-list">
+                    <ol>
+                        <li>OWASP Foundation. (2021). "OWASP Top 10 - 2021: The Ten Most Critical Web Application
+                            Security Risks." <em>OWASP.org</em></li>
+                        <li>PortSwigger. (2023). "Web Security Academy: Advanced Topics in Web Security Testing."
+                            <em>PortSwigger.net</em>
+                        </li>
+                        <li>Kettle, J. (2019). "HTTP Desync Attacks: Request Smuggling Reborn." <em>Black Hat USA</em>
+                        </li>
+                        <li>IBM Security. (2023). "Cost of a Data Breach Report 2023." <em>IBM.com</em></li>
+                        <li>Clarke-Salt, P. (2009). "SQL Injection Attacks and Defense." <em>Syngress Publishing</em>
+                        </li>
+                        <li>Stuttard, D., & Pinto, M. (2011). "The Web Application Hacker's Handbook." <em>Wiley
+                                Publishing</em></li>
+                        <li>NIST. (2022). "National Vulnerability Database." <em>nvd.nist.gov</em></li>
+                    </ol>
+                </div>
+                <div class="acknowledgments">
+                    <h3>Technical Resources</h3>
+                    <ul>
+                        <li>Python Software Foundation - Async I/O and Socket Libraries</li>
+                        <li>OWASP Testing Guide v4.2</li>
+                        <li>CVE Database and Security Research Community</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 12: Thank You -->
+        <section class="slide" id="slide-12">
+            <div class="content thank-you-slide">
+                <img src="v-8 logo.png" alt="V-8 Scanner Logo" class="logo-large">
+                <h1>Thank You</h1>
+                <h2>Questions?</h2>
+                <div class="contact-info">
+                    <p><strong>V-8 Scanner</strong></p>
+                    <p>Advanced Web Vulnerability Detection System</p>
+                    <p class="tagline">Securing the Web, One Vulnerability at a Time</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <nav class="controls">
+        <button id="prev-btn" class="nav-btn" aria-label="Previous Slide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 18l-6-6 6-6" />
+            </svg>
+        </button>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress"></div>
+        </div>
+        <button id="next-btn" class="nav-btn" aria-label="Next Slide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18l6-6-6-6" />
+            </svg>
+        </button>
+    </nav>
+
+    <div class="slide-indicator">
+        <span id="current-slide">1</span> / <span id="total-slides">12</span>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

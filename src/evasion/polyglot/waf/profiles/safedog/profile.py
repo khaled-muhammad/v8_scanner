@@ -1,0 +1,2 @@
+"""SafeDog WAF"""
+PROFILE = {"vendor": "safedog", "name": "SafeDog", "description": "Chinese WAF", "primary_techniques": ["unicode_escape", "double_url_encode", "alternate_case"], "secondary_techniques": ["space_to_newline"], "chains": [["unicode_escape", "double_url_encode"]], "weaknesses": ["Unicode bypass"], "difficulty": 5, "signatures": {"headers": ["safedog"], "cookies": ["safedog-flow-item"], "body": ["safedog"]}}

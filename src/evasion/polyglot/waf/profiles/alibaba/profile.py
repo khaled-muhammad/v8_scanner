@@ -1,0 +1,2 @@
+"""Alibaba WAF"""
+PROFILE = {"vendor": "alibaba", "name": "Alibaba Cloud WAF", "description": "Alibaba Cloud security", "primary_techniques": ["unicode_escape", "double_url_encode", "sql_inline_comment"], "secondary_techniques": ["random_case", "char_function_mysql"], "chains": [["unicode_escape", "sql_inline_comment"], ["double_url_encode", "random_case"]], "weaknesses": ["Unicode normalization"], "difficulty": 6, "signatures": {"headers": ["ali-swift-global-savetime"], "cookies": [], "body": ["aliyun", "alibaba cloud"]}}

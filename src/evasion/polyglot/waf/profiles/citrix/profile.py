@@ -1,0 +1,2 @@
+"""Citrix WAF"""
+PROFILE = {"vendor": "citrix", "name": "Citrix NetScaler", "description": "Application delivery controller", "primary_techniques": ["url_encode", "random_case", "space_to_tab"], "secondary_techniques": ["double_url_encode"], "chains": [["url_encode", "random_case"]], "weaknesses": ["Simple encoding bypass"], "difficulty": 5, "signatures": {"headers": ["ns-cache"], "cookies": ["citrix_ns_id", "nsc_"], "body": ["citrix", "netscaler"]}}

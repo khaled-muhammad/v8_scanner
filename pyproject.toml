@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "v8-scanner"
+version = "2.0.0"
+description = "Professional Agentic Vulnerability Scanner"
+authors = [
+    {name = "V-8 Security Team", email = "security@v8.local"},
+]
+dependencies = [
+    "httpx>=0.24.0",
+    "aiofiles>=23.0.0",
+    "beautifulsoup4>=4.12.0",
+    "curl_cffi>=0.5.9",
+]
+requires-python = ">=3.9"
+
+[project.scripts]
+v8-scan = "src.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]

@@ -1,0 +1,2 @@
+"""StackPath WAF"""
+PROFILE = {"vendor": "stackpath", "name": "StackPath", "description": "CDN with security", "primary_techniques": ["unicode_escape", "random_case", "space_to_comment"], "secondary_techniques": ["double_url_encode"], "chains": [["unicode_escape", "random_case"]], "weaknesses": ["Unicode handling"], "difficulty": 5, "signatures": {"headers": ["x-sp-"], "cookies": [], "body": ["stackpath"]}}

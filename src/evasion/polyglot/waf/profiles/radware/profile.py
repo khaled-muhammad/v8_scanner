@@ -1,0 +1,2 @@
+"""Radware WAF"""
+PROFILE = {"vendor": "radware", "name": "Radware AppWall", "description": "Application delivery controller", "primary_techniques": ["double_url_encode", "random_case", "space_to_comment"], "secondary_techniques": ["unicode_escape"], "chains": [["double_url_encode", "random_case"]], "weaknesses": ["Encoding bypass"], "difficulty": 6, "signatures": {"headers": ["x-sl-compstate"], "cookies": ["rdsess"], "body": ["radware"]}}

@@ -1,0 +1,25 @@
+{
+  "profile_id": "profile_20251102_013220",
+  "target_url": "https://mobilevikings.be/en",
+  "created_at": "2025-11-02T01:32:20.116257",
+  "updated_at": "2025-11-02T01:32:25.823404",
+  "session_state": {
+    "cookies": {},
+    "tokens": {},
+    "headers": {},
+    "authenticated": false,
+    "current_role": null,
+    "privileges": []
+  },
+  "total_interactions": 2,
+  "successful_interactions": 2,
+  "failed_interactions": 0,
+  "discovered_endpoints": [
+    "https://mobilevikings.be/en"
+  ],
+  "discovered_forms": [],
+  "discovered_parameters": [],
+  "rate_limits_detected": false,
+  "waf_detected": false,
+  "success_rate": 1.0
+}

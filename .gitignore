@@ -1,0 +1,113 @@
+# ============================================
+# V-8 Scanner - .gitignore
+# ============================================
+
+# -------------------- Python --------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# -------------------- Virtual Environments --------------------
+venv/
+ENV/
+env/
+.venv/
+.env/
+demo-app/venv/
+
+# -------------------- IDE & Editors --------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+*.sublime-project
+*.sublime-workspace
+.spyderproject
+.spyproject
+
+# -------------------- OS Files --------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.bak
+*.tmp
+*.temp
+
+# -------------------- Reports & Logs --------------------
+reports/*.json
+reports/*.html
+logs/
+*.log
+debug.log
+error.log
+
+# -------------------- Databases --------------------
+*.db
+*.sqlite
+*.sqlite3
+demo-app/*.db
+
+# -------------------- Secrets & Config --------------------
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets.yaml
+secrets.json
+config.local.yaml
+
+# -------------------- Testing --------------------
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+*.py,cover
+
+# -------------------- Jupyter Notebooks --------------------
+.ipynb_checkpoints/
+
+# -------------------- MyPy --------------------
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# -------------------- Distribution --------------------
+*.tar.gz
+*.zip
+
+# -------------------- Misc --------------------
+*.bak
+*.orig
+.cache/
+.parcel-cache/
+node_modules/

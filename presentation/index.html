@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purple Aura Presentation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="bg-gradient"></div>
+    <div class="glass-overlay"></div>
+
+    <main id="presentation-container">
+        <!-- Slides will be injected here or fixed in DOM -->
+        <section class="slide active" id="slide-1">
+            <div class="content">
+                <img src="hero.png" alt="Purple Aura" class="hero-image">
+                <h1 class="glow-text">Purple Aura</h1>
+                <p class="subtitle">A Journey into Elegance & Modernity</p>
+                <div class="accent-line"></div>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-2">
+            <div class="content">
+                <h2>The Power of Purple</h2>
+                <div class="grid-layout">
+                    <div class="glass-card">
+                        <h3>Creativity</h3>
+                        <p>Purple is often associated with imagination and the arts.</p>
+                    </div>
+                    <div class="glass-card">
+                        <h3>Luxury</h3>
+                        <p>Historically, purple dye was rare and reserved for royalty.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-3">
+            <div class="content">
+                <h2>Design Philosophy</h2>
+                <p>We believe in "Liquid Glass" interfaces - fluid, translucent, and deeply layered.</p>
+                <ul class="feature-list">
+                    <li>Dynamic Background Gradients</li>
+                    <li>Glassmorphism Effects (Backdrop Blur)</li>
+                    <li>Micro-interactions & Hover States</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="slide" id="slide-4">
+            <div class="content">
+                <h2 class="glow-text">Get Started</h2>
+                <p>Build your own stunning vision today.</p>
+                <button class="cta-button">Join the Evolution</button>
+            </div>
+        </section>
+    </main>
+
+    <nav class="controls">
+        <button id="prev-btn" class="nav-btn" aria-label="Previous Slide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 18l-6-6 6-6" />
+            </svg>
+        </button>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress"></div>
+        </div>
+        <button id="next-btn" class="nav-btn" aria-label="Next Slide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18l6-6-6-6" />
+            </svg>
+        </button>
+    </nav>
+
+    <div class="slide-indicator">
+        <span id="current-slide">1</span> / <span id="total-slides">4</span>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - SecureVault{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+    <div class="settings-header">
+        <h1><i data-lucide="settings"></i> Account Settings</h1>
+    </div>
+
+    {% if message %}
+    <div class="alert alert-success">
+        <i data-lucide="check-circle"></i>
+        {{ message }}
+    </div>
+    {% endif %}
+
+    <div class="settings-card">
+        <h3>Update Email</h3>
+        <!-- VULNERABLE: No CSRF token -->
+        <form method="POST" class="settings-form">
+            <div class="form-group">
+                <label for="email">New Email Address</label>
+                <input type="email" id="email" name="email" placeholder="Enter new email">
+            </div>
+            <button type="submit" class="btn btn-primary">Update Email</button>
+        </form>
+    </div>
+
+    <div class="settings-card">
+        <h3>Your Profile</h3>
+        <p><strong>Username:</strong> {{ user.username }}</p>
+        <p><strong>Role:</strong> {{ user.role }}</p>
+    </div>
+</div>
+{% endblock %}

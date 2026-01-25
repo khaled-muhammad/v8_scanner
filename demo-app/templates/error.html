@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Error - SecureVault{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <div class="error-content">
+        <i data-lucide="alert-triangle"></i>
+        <h1>Oops!</h1>
+        <p>{{ error }}</p>
+        <a href="/" class="btn btn-primary">Go Home</a>
+    </div>
+</div>
+{% endblock %}

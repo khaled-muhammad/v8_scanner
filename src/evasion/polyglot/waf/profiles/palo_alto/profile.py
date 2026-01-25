@@ -1,0 +1,2 @@
+"""Palo Alto WAF"""
+PROFILE = {"vendor": "palo_alto", "name": "Palo Alto Networks", "description": "Next-gen firewall with WAF", "primary_techniques": ["triple_url_encode", "null_byte_inject", "overlong_utf8"], "secondary_techniques": ["unicode_escape", "sql_inline_comment"], "chains": [["triple_url_encode", "null_byte_inject"], ["overlong_utf8", "sql_inline_comment"]], "weaknesses": ["Complex multi-layer encoding"], "difficulty": 8, "signatures": {"headers": ["pa-"], "cookies": [], "body": ["palo alto"]}}

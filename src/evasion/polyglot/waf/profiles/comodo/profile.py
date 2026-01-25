@@ -1,0 +1,2 @@
+"""Comodo WAF"""
+PROFILE = {"vendor": "comodo", "name": "Comodo WAF", "description": "Comodo web application firewall", "primary_techniques": ["url_encode", "random_case", "space_to_tab"], "secondary_techniques": ["double_url_encode", "html_entity_hex"], "chains": [["url_encode", "random_case"]], "weaknesses": ["Basic encoding bypass"], "difficulty": 4, "signatures": {"headers": [], "cookies": [], "body": ["protected by comodo"]}}

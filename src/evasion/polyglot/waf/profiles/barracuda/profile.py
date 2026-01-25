@@ -1,0 +1,2 @@
+"""Barracuda WAF"""
+PROFILE = {"vendor": "barracuda", "name": "Barracuda", "description": "Hardware/cloud WAF", "primary_techniques": ["unicode_escape", "sql_inline_comment", "space_to_tab"], "secondary_techniques": ["double_url_encode", "random_case"], "chains": [["unicode_escape", "sql_inline_comment"]], "weaknesses": ["Comment injection", "Unicode manipulation"], "difficulty": 5, "signatures": {"headers": ["barra_counter_session"], "cookies": ["barra_counter_session"], "body": ["barracuda"]}}

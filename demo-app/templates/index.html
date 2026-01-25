@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}SecureVault - Secure File Storage{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="hero-content">
+        <h1>Welcome to <span class="gradient-text">SecureVault</span></h1>
+        <p class="hero-subtitle">The most secure way to store and manage your files in the cloud.</p>
+
+        <div class="feature-grid">
+            <div class="feature-card">
+                <i data-lucide="lock"></i>
+                <h3>End-to-End Encryption</h3>
+                <p>Your files are encrypted with military-grade AES-256.</p>
+            </div>
+            <div class="feature-card">
+                <i data-lucide="cloud"></i>
+                <h3>Cloud Storage</h3>
+                <p>Access your files from anywhere, anytime.</p>
+            </div>
+            <div class="feature-card">
+                <i data-lucide="users"></i>
+                <h3>Team Collaboration</h3>
+                <p>Share files securely with your team.</p>
+            </div>
+        </div>
+
+        {% if not user %}
+        <div class="cta-buttons">
+            <a href="/register" class="btn btn-primary">Get Started Free</a>
+            <a href="/login" class="btn btn-secondary">Sign In</a>
+        </div>
+        {% else %}
+        <div class="cta-buttons">
+            <a href="/dashboard" class="btn btn-primary">Go to Dashboard</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<section class="stats-section">
+    <div class="stat-item">
+        <span class="stat-number">10M+</span>
+        <span class="stat-label">Files Stored</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-number">99.9%</span>
+        <span class="stat-label">Uptime</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-number">256-bit</span>
+        <span class="stat-label">Encryption</span>
+    </div>
+</section>
+{% endblock %}

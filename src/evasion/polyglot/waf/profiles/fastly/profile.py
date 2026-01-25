@@ -1,0 +1,2 @@
+"""Fastly WAF"""
+PROFILE = {"vendor": "fastly", "name": "Fastly", "description": "CDN with WAF", "primary_techniques": ["unicode_escape", "double_url_encode"], "secondary_techniques": ["random_case", "space_to_comment"], "chains": [["unicode_escape", "double_url_encode"]], "weaknesses": ["Unicode handling"], "difficulty": 5, "signatures": {"headers": ["x-served-by", "fastly-"], "cookies": [], "body": ["fastly error"]}}

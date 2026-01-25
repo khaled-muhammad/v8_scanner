@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - SecureVault{% endblock %}
+
+{% block content %}
+<div class="admin-panel">
+    <div class="admin-header">
+        <h1><i data-lucide="shield"></i> Admin Panel</h1>
+        <p>Manage users and system settings</p>
+    </div>
+
+    <div class="admin-section">
+        <h2>All Users</h2>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td>{{ u.username }}</td>
+                    <td>{{ u.email }}</td>
+                    <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+                    <td>
+                        <a href="/api/profile/{{ u.id }}" class="btn-sm">View Profile</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="admin-section">
+        <h2>Debug Tools</h2>
+        <div class="debug-tools">
+            <a href="/api/debug" class="btn btn-warning">View Debug Info</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
