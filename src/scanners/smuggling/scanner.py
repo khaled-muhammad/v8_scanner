@@ -70,10 +70,9 @@ class SmugglingScanner(BaseScanner):
     TIMEOUT = 10.0          # Request timeout
     MAX_RETRIES = 2         # Retries for confirmation
     
-    def __init__(self, client=None, **kwargs):
+    def __init__(self, config=None, client=None, **kwargs):
         """Initialize the smuggling scanner."""
-        super().__init__(client, **kwargs)
-        self.scanner_name = "SmugglingScanner"
+        super().__init__(config=config, client=client, **kwargs)
     
     async def scan(self, target: str) -> List[Vulnerability]:
         """
@@ -126,7 +125,7 @@ class SmugglingScanner(BaseScanner):
                         
                         if confirmed:
                             vuln = Vulnerability(
-                                type=f"HTTP Request Smuggling ({technique.value.upper()})",
+                                vuln_type=f"HTTP Request Smuggling ({technique.value.upper()})",
                                 url=target,
                                 severity=Severity.CRITICAL,
                                 description=f"Request smuggling detected using {payload.name}: {payload.description}",

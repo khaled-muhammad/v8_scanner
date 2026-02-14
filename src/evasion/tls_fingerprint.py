@@ -143,18 +143,19 @@ class TLSFingerprintClient:
         self.proxy = proxy
         self.default_headers = headers or {}
         
-        self._session: Optional[AsyncSession] = None
-        if not CURL_CFFI_AVAILABLE:
-            raise RuntimeError(
-                "CRITICAL: curl_cffi is missing. "
-                "This scanner requires curl_cffi for REAL TLS fingerprinting. "
-                "We do not fallback to httpx (fake impersonation). "
-                "Please run: pip install curl_cffi"
+        self._session: Optional[Any] = None  # AsyncSession when curl_cffi available
+        self._fallback_mode = not CURL_CFFI_AVAILABLE
+        
+        if self._fallback_mode:
+            logger.warning(
+                "[TLSClient] curl_cffi not available — falling back to httpx. "
+                "TLS fingerprint bypass will be less effective. "
+                "Install with: pip install curl_cffi"
             )
-            
-        logger.info(
-            f"[TLSClient] Initialized with fingerprint: {fingerprint.value}"
-        )
+        else:
+            logger.info(
+                f"[TLSClient] Initialized with fingerprint: {fingerprint.value}"
+            )
     
     async def __aenter__(self) -> "TLSFingerprintClient":
         """Open session."""

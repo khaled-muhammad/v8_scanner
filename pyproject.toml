@@ -4,22 +4,45 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "v8-scanner"
-version = "2.0.0"
-description = "Professional Agentic Vulnerability Scanner"
+version = "3.0.0"
+description = "V-8 Scanner - AI-Powered Vulnerability Scanner with MCP Integration"
 authors = [
     {name = "V-8 Security Team", email = "security@v8.local"},
 ]
 dependencies = [
-    "httpx>=0.24.0",
+    # V-8 Core
+    "httpx[http2]>=0.27.0",
     "aiofiles>=23.0.0",
     "beautifulsoup4>=4.12.0",
     "curl_cffi>=0.5.9",
+    # MCP / API Server
+    "flask>=2.3.0",
+    "requests>=2.31.0",
+    "psutil>=5.9.0",
+    "fastmcp>=0.2.0",
 ]
 requires-python = ">=3.9"
 
+[project.optional-dependencies]
+browser = [
+    "selenium>=4.15.0",
+    "webdriver-manager>=4.0.0",
+    "playwright>=1.41.0",
+]
+evasion = [
+    "curl_cffi>=0.5.9",
+]
+proxy = [
+    "mitmproxy>=9.0.0",
+]
+all = [
+    "v8-scanner[browser,evasion,proxy]",
+]
+
 [project.scripts]
-v8-scan = "src.main:main"
+v8-scan = "src.CLI:main"
+v8-mcp = "hexstrike.mcp.server:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*"]
+include = ["src*", "hexstrike*"]

@@ -9,6 +9,7 @@ from urllib.parse import unquote, urljoin, urlparse
 
 import httpx
 
+from src.core.scanner_base import BaseScanner
 from src.services.dynamic_crawler import DynamicCrawler
 from src.services.session_manager import SessionManager
 from src.utils.finding_utils import record_finding
@@ -17,7 +18,7 @@ from src.utils.url_utils import ensure_url_protocol
 logger = logging.getLogger(__name__)
 
 
-class BACScanner:
+class BACScanner(BaseScanner):
     """
     ماسح التحكم في الوصول (BAC):
     - مرحلة الاكتشاف: تسجيل دخول كـ دور عالي الصلاحية ثم الزحف لاكتشاف الروابط/النهايات.
@@ -30,13 +31,11 @@ class BACScanner:
         config: Any = None,
         client: httpx.AsyncClient = None,
     ):
-        super().__init__(config, client)
-        self.config = config or {}
-        self.target = self.config.target_url if self.config else ""
-        self.login_info = self.config.login_data if self.config else {}
+        super().__init__(config=config, client=client)
+        self.target = getattr(self.config, 'target_url', '') if self.config else ""
+        self.login_info = getattr(self.config, 'login_data', {}) if self.config else {}
         # Use provided client or allow session manager to create one
         self.slack_webhook = None # TODO: Add to config if needed
-        self.findings: List[object] = []
         
         # Initialize SessionManager with target from config
         self.session_manager = SessionManager(base_url=ensure_url_protocol(self.target))
@@ -203,15 +202,13 @@ class BACScanner:
             )
         try:
             cookies = self.session_manager.cookies
-            crawler = DynamicCrawler(
-                ensure_url_protocol(self.target),
-                max_depth=3,
-                session_cookies=cookies,
-                full_js_render=False,
-                interactive_mode=True,
-            )
-            res = await crawler.crawl()
-            links = [link for link in res.get("links", []) if self._same_host(link)]
+            # Pass an HTTP client (from session manager) and config to DynamicCrawler
+            client = await self.session_manager.ensure_async_client()
+            crawler = DynamicCrawler(client, self.config)
+            target_url = ensure_url_protocol(self.target)
+            discovered = await crawler.crawl(target_url, depth=3)
+            # crawl() returns a Set[str] of URLs
+            links = [link for link in discovered if self._same_host(link)]
             logger.info(f"[BAC] Discovery collected {len(links)} endpoints")
             return links
         except Exception as e:
@@ -258,7 +255,9 @@ class BACScanner:
                 }
         return results
 
-    async def scan(self):
+    async def scan(self, target: str = "", **kwargs) -> list:
+        if target:
+            self.target = target
         logger.info(f"Starting Broken Access Control scan on {self.target}")
         roles_profile = self._load_roles_profile()
         high_role_key = roles_profile.get("high_privilege_role", "admin")
@@ -279,7 +278,7 @@ class BACScanner:
         endpoints = await self._discover_endpoints(high_def)
         if not endpoints:
             logger.info("[BAC] No endpoints discovered; skipping BAC tests")
-            return
+            return self.findings
         # مرحلة الاختبار والتحليل للأدوار المنخفضة
         lower_defs = [r for r in role_defs if r.get("role") != high_def.get("role")]
         for low_def in lower_defs:
@@ -342,6 +341,7 @@ class BACScanner:
         logger.info(
             f"Finished Broken Access Control scan on {self.target}. Found {len(self.findings)} findings."
         )
+        return self.findings
 
     def _normalize_login_duplicate(self, login_info: Dict[str, Any]) -> Dict[str, Any]:
         normalized = dict(

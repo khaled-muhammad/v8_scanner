@@ -4,6 +4,7 @@ Specialized module for detecting blind SQL injection vulnerabilities (time-based
 """
 
 import asyncio
+import hashlib
 import logging
 import re
 import statistics
@@ -15,7 +16,7 @@ import httpx
 
 from src.utils.http_utils import get_headers
 
-from .detectors.types import DatabaseType, SQLiTechnique
+from .detectors.types import DatabaseType, SQLiTechnique, get_payloads_by_technique
 
 logger = logging.getLogger(__name__)
 
@@ -543,8 +544,6 @@ class BlindSQLiTester:
 
         # Content similarity - use a simple approach
         # For a more advanced implementation, consider using difflib or Levenshtein distance
-        import hashlib
-
         hash1 = hashlib.md5(response1.text.encode()).hexdigest()
         hash2 = hashlib.md5(response2.text.encode()).hexdigest()
         if hash1 != hash2:

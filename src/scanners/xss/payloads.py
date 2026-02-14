@@ -295,6 +295,57 @@ def get_payload_count() -> int:
     return len(get_payloads())
 
 
+def filter_payloads_for_csp(payloads: List[str], csp_info: dict) -> List[str]:
+    """
+    Filter XSS payloads based on CSP restrictions.
+
+    Removes payloads that are unlikely to work given the target's CSP policy.
+
+    Args:
+        payloads: List of XSS payload strings
+        csp_info: CSP analysis dict (from analyze_csp or analyze_csp_header)
+
+    Returns:
+        Filtered list of payloads likely to bypass the CSP
+    """
+    if not csp_info or not csp_info.get("has_csp"):
+        return payloads  # No CSP = all payloads valid
+
+    weaknesses = {w.lower() for w in csp_info.get("weaknesses", [])}
+    filtered = []
+
+    for payload in payloads:
+        p_lower = payload.lower()
+
+        # If unsafe-inline allowed, inline scripts work
+        if "unsafe-inline" in str(weaknesses):
+            filtered.append(payload)
+            continue
+
+        # Event handlers often bypass CSP
+        if any(evt in p_lower for evt in ["onerror", "onload", "onfocus", "onmouseover", "onclick"]):
+            filtered.append(payload)
+            continue
+
+        # data: URI payloads work if data: is allowed
+        if "data:" in p_lower and "data: uris allowed" in weaknesses:
+            filtered.append(payload)
+            continue
+
+        # Script-src * means any external script works
+        if "<script src=" in p_lower and "wildcard" in str(weaknesses):
+            filtered.append(payload)
+            continue
+
+        # Template injection payloads (Angular/Vue) often bypass CSP
+        if any(tpl in p_lower for tpl in ["{{", "ng-", "v-on:", "v-bind:"]):
+            filtered.append(payload)
+            continue
+
+    # Always include some payloads as fallback
+    return filtered if filtered else payloads[:10]
+
+
 __all__ = [
     'XSSContext',
     'ALL_PAYLOADS',
@@ -302,4 +353,5 @@ __all__ = [
     'get_payloads',
     'get_polyglots',
     'get_payload_count',
+    'filter_payloads_for_csp',
 ]

@@ -1,4 +1,4 @@
-﻿import asyncio
+import asyncio
 import logging
 from typing import Optional
 
@@ -77,8 +77,6 @@ SSRF_PAYLOADS = [
 ]
 
 
-from src.utils.http_utils import get_headers, resilient_request
-
 class SSRFScanner(BaseScanner):
     def __init__(self, config=None, client=None):
         super().__init__(config, client)
@@ -130,7 +128,7 @@ class SSRFScanner(BaseScanner):
         header_inject: bool = False,
     ) -> None:
         headers = get_headers(session_manager=self.session_manager, deterministic=True)
-        attempts = max(1, int(getattr(self.settings, "request_retries", 3)))
+        attempts = max(1, int(getattr(self.config, "max_retries", 3)))
         params = {param: payload}
         data: Optional[dict] = None
         json_data: Optional[dict] = None
@@ -314,13 +312,6 @@ class SSRFScanner(BaseScanner):
                         except Exception as e:
                             logger.debug(f"[SSRF] PoC failed: {e}")
                     return
-                try:
-                    from src.models.v8_config import settings
-
-                    if getattr(settings, "enable_poc", False):
-                        await self._exploit_poc(url, param, method, headers, json_mode)
-                except Exception:
-                    logger.info("[SSRF] settings not available - skipping PoC")
         except httpx.RequestError as e:
             logger.error(
                 f"[SSRF][ERROR] Request failed for {url} param={param} payload={payload}: {e}"

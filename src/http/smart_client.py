@@ -70,6 +70,18 @@ class SmartClient:
         self.waf_blocks = 0
         self.rate_limits = 0
         self.successful = 0
+        
+        # Persistent cookies (set by auto-auth, sent with every request)
+        self._persistent_cookies: Dict[str, str] = {}
+        
+        # Intelligent technique rotation
+        self._technique_scores: Dict[str, Dict[str, float]] = {}  # {waf: {technique: score}}
+        self._encoding_chain_gen = None
+        try:
+            from src.evasion.encoding_chains import EncodingChainGenerator
+            self._encoding_chain_gen = EncodingChainGenerator()
+        except ImportError:
+            pass
     
     async def __aenter__(self) -> "SmartClient":
         self._base_client = Client(self.config)
@@ -111,6 +123,14 @@ class SmartClient:
         self.total_requests += 1
         self._current_technique = technique
         
+        # Inject persistent cookies into every request
+        if self._persistent_cookies:
+            headers = kwargs.get('headers', {}) or {}
+            cookie_str = '; '.join(f'{k}={v}' for k, v in self._persistent_cookies.items())
+            existing = headers.get('Cookie', '')
+            headers['Cookie'] = f"{existing}; {cookie_str}" if existing else cookie_str
+            kwargs['headers'] = headers
+        
         # Execute request
         response = await self._base_client.request(method, url, vuln_type=vuln_type, **kwargs)
         
@@ -146,10 +166,11 @@ class SmartClient:
                 self._feedback_store.record(EvasionResult(
                     waf_type=self._current_waf,
                     technique=technique,
-                    payload="",  # Could be passed if available
+                    payload="",
                     success=True,
                     response_code=response.status_code
                 ))
+                self.record_technique_result(self._current_waf, technique, True)
         
         elif classification.response_type == ResponseType.WAF_BLOCK:
             self.waf_blocks += 1
@@ -167,6 +188,7 @@ class SmartClient:
                 success=False,
                 response_code=response.status_code
             ))
+            self.record_technique_result(waf, technique, False)
             
             logger.warning(f"[SmartClient] WAF Block ({waf}): {classification.reason}")
             
@@ -192,6 +214,14 @@ class SmartClient:
         if not self._current_waf:
             return []
         return self._feedback_store.get_best_techniques(self._current_waf)
+
+    def get_best_encoding_chain(self, vuln_type: str = "generic"):
+        """Get the best encoding chain for the current WAF and vuln type."""
+        if not self._encoding_chain_gen:
+            return None
+        waf = self._current_waf or "generic"
+        chains = self._encoding_chain_gen.get_chains(waf, vuln_type, count=1)
+        return chains[0] if chains else None
     
     def get_detected_waf(self) -> Optional[str]:
         """Get detected WAF type."""
@@ -200,6 +230,43 @@ class SmartClient:
     def reset_blocks(self, url: str) -> None:
         """Reset block count for URL after adaptation."""
         self._block_count[url] = 0
+
+    def record_technique_result(self, waf: str, technique: str, success: bool) -> None:
+        """Record technique success/failure for intelligent rotation."""
+        if waf not in self._technique_scores:
+            self._technique_scores[waf] = {}
+        scores = self._technique_scores[waf]
+        current = scores.get(technique, 0.5)
+        # Exponential moving average
+        if success:
+            scores[technique] = current * 0.7 + 0.3 * 1.0
+            if self._encoding_chain_gen:
+                self._encoding_chain_gen.record_success(waf, [technique])
+        else:
+            scores[technique] = current * 0.7 + 0.3 * 0.0
+            if self._encoding_chain_gen:
+                self._encoding_chain_gen.record_failure(waf, [technique])
+
+    def get_technique_ranking(self) -> Dict[str, float]:
+        """Get ranked techniques for current WAF."""
+        waf = self._current_waf or "generic"
+        scores = self._technique_scores.get(waf, {})
+        return dict(sorted(scores.items(), key=lambda x: x[1], reverse=True))
+    
+    # ── Persistent cookie management (for auto-auth) ──
+    
+    def set_cookie(self, name: str, value: str) -> None:
+        """Set a persistent cookie that will be sent with every request."""
+        self._persistent_cookies[name] = value
+        logger.info(f"[SmartClient] Persistent cookie set: {name}=***")
+    
+    def get_cookies(self) -> Dict[str, str]:
+        """Get all persistent cookies."""
+        return dict(self._persistent_cookies)
+
+    def has_auth(self) -> bool:
+        """Check if we have any authentication cookies."""
+        return bool(self._persistent_cookies)
     
     # Convenience methods
     async def get(self, url: str, **kw) -> Response:
@@ -210,13 +277,16 @@ class SmartClient:
     
     def get_stats(self) -> Dict[str, Any]:
         """Get client statistics."""
+        success_rate = self.successful / max(self.total_requests, 1)
         return {
             "total_requests": self.total_requests,
             "successful": self.successful,
             "waf_blocks": self.waf_blocks,
             "rate_limits": self.rate_limits,
+            "success_rate": success_rate,
             "detected_waf": self._current_waf,
-            "feedback_summary": self._feedback_store.get_stats_summary()
+            "technique_ranking": self.get_technique_ranking(),
+            "feedback_summary": self._feedback_store.get_stats_summary(),
         }
 
 

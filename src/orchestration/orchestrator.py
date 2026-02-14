@@ -24,6 +24,22 @@ from src.core.scan_statistics import create_scan_statistics, ScanStatistics
 from src.core.adaptation.engine import AdaptationEngine
 from src.core.adaptation.types import AdaptationAction
 
+# New V-8 Pro modules
+from src.core.cvss import enrich_finding_with_cvss
+from src.core.chain_detector import detect_chains
+from src.core.evidence import EvidenceCollector
+from src.core.remediation import enrich_finding_with_remediation
+from src.core.poc_generator import enrich_findings_with_poc
+from src.core.fingerprinter import fingerprint_target, FingerprintResult
+from src.core.scan_profiles import apply_profile
+
+# AI Brain (optional)
+try:
+    from src.ai.brain import V8Brain
+    AI_AVAILABLE = True
+except ImportError:
+    AI_AVAILABLE = False
+
 logger = logging.getLogger(__name__)
 
 
@@ -36,6 +52,13 @@ class ScanOrchestrator:
         orchestrator = ScanOrchestrator(config)
         result = await orchestrator.run()
     """
+    
+    # Common credentials for auto-authentication
+    COMMON_CREDS = [
+        ("admin", "admin123"), ("admin", "admin"), ("admin", "password"),
+        ("test", "test"), ("user", "password"), ("admin", "123456"),
+        ("user", "user"), ("demo", "demo"), ("root", "root"),
+    ]
     
     def __init__(
         self,
@@ -59,6 +82,13 @@ class ScanOrchestrator:
         self._start_time: Optional[float] = None
         self._stats: Optional[ScanStatistics] = None
         self._adaptation_engine = AdaptationEngine()
+        self._brain: Optional["V8Brain"] = None
+        self._evidence: EvidenceCollector = EvidenceCollector()
+        self._fingerprint: Optional[FingerprintResult] = None
+        
+        # Form-aware scanning
+        self._forms: List = []
+        self._post_forms: List = []
     
     async def run(self) -> ScanResult:
         """Execute full scan pipeline."""
@@ -67,11 +97,49 @@ class ScanOrchestrator:
         target = self.config.target_url
         
         try:
+            # ── Apply scan profile if configured ──
+            if self.config.scan_profile:
+                apply_profile(self.config, self.config.scan_profile)
+
             logger.info(f"Initializing scan for {target}")
             await self._initialize()
             
             if self._shutdown_event.is_set():
                 return self._result(target, aborted=True)
+            
+            # ── Target Fingerprinting (pre-scan recon) ──
+            if self.config.fingerprint_target and self._client:
+                try:
+                    logger.info("[Fingerprint] Probing target technology stack...")
+                    self._fingerprint = await fingerprint_target(self._client, target)
+                    if self._fingerprint.waf_detected:
+                        logger.info(
+                            f"[Fingerprint] WAF detected: {self._fingerprint.waf_name} "
+                            f"— auto-escalating evasion level"
+                        )
+                        self.config.evasion_level = max(self.config.evasion_level, 5)
+                        self.config.enable_evasion = True
+                except Exception as e:
+                    logger.warning(f"[Fingerprint] Probing failed (continuing): {e}")
+            
+            # ── AI Brain: Pre-scan planning ──
+            if self._brain and self._brain.is_active:
+                try:
+                    logger.info("AI Brain: creating scan plan...")
+                    probe_resp = await self._client.get(target)
+                    plan = await self._brain.plan_scan(
+                        target_url=target,
+                        initial_headers=dict(probe_resp.headers) if probe_resp else None,
+                        initial_body=probe_resp.text[:5000] if probe_resp and probe_resp.text else None,
+                        status_code=probe_resp.status_code if probe_resp else None,
+                    )
+                    if plan.scanner_priority:
+                        logger.info(f"AI Brain: scanner priority = {plan.scanner_priority}")
+                    if plan.get_evasion_level() != self.config.evasion_level:
+                        self.config.evasion_level = plan.get_evasion_level()
+                        logger.info(f"AI Brain: evasion level -> {self.config.evasion_level}")
+                except Exception as e:
+                    logger.warning(f"AI Brain planning failed (continuing without): {e}")
             
             urls = await self._discover(target)
             if not urls:
@@ -84,6 +152,12 @@ class ScanOrchestrator:
             if self.on_progress:
                 self.on_progress(self._progress)
             await self._scan_urls(urls)
+            
+            # ── Post-scan enrichment pipeline ──
+            await self._enrich_findings(target)
+
+            # ── V-8 Cortex phase (validation + autonomous probing + narrative) ──
+            await self._run_cortex(target)
             
             await self._report(target)
             logger.info("Scan complete.")
@@ -116,6 +190,26 @@ class ScanOrchestrator:
         # Initialize global stats
         self._stats = create_scan_statistics(self.config.target_url)
         
+        # Initialize AI Brain (optional)
+        if AI_AVAILABLE and self.config.enable_ai_brain:
+            try:
+                self._brain = V8Brain(
+                    gemini_api_key=self.config.ai_api_key,
+                    openai_api_key=self.config.ai_api_key,
+                    hackclub_api_key=self.config.ai_hackclub_key,
+                    ollama_model=self.config.ai_ollama_model,
+                    preferred_provider=self.config.ai_provider,
+                )
+                if await self._brain.initialize():
+                    logger.info("AI Brain active -- intelligent scan mode enabled")
+                    # Connect AI Brain to Adaptation Engine for hybrid mode
+                    self._adaptation_engine.set_brain(self._brain)
+                else:
+                    self._brain = None
+            except Exception as e:
+                logger.warning(f"AI Brain init failed: {e}")
+                self._brain = None
+        
         self._scanners = await load_scanners(
             self.config.get_enabled_modules(),
             self.config,
@@ -123,7 +217,7 @@ class ScanOrchestrator:
         )
     
     async def _discover(self, target: str) -> List[str]:
-        """Discover URLs."""
+        """Discover URLs via aggressive multi-strategy crawling + auto-auth."""
         if not self.config.enable_crawl:
             return [target]
         
@@ -131,21 +225,107 @@ class ScanOrchestrator:
             self._progress.phase = ScanPhase.DISCOVERY
             if self.on_progress: self.on_progress(self._progress)
             
-            # Import here to avoid circular dependency
+            all_urls: Set[str] = set()
+            
+            # ── Primary: FastCrawler (spider + brute-force + param probe) ──
             from src.discovery.crawler import FastCrawler
-            crawler = FastCrawler(self._client)
-            urls = await crawler.crawl(target)
-            urls = list(urls) # Convert set to list
-            urls = [u for u in urls if not self.config.is_static_file(u)]
-            logger.info(f"Discovery found {len(urls)} URLs (filtered)")
+            crawler = FastCrawler(self._client, self.config)
+            crawl_urls = await crawler.crawl(target, depth=self.config.crawl_depth)
+            all_urls.update(crawl_urls)
+            self._forms = crawler.get_forms()
+            self._post_forms = crawler.get_post_forms()
+            
+            # ── Bonus: DynamicCrawler (Playwright JS + API schema) ──
+            try:
+                from src.services.dynamic_crawler import DynamicCrawler
+                dynamic = DynamicCrawler(self._client, self.config)
+                dynamic_urls = await dynamic.crawl(target, depth=self.config.crawl_depth)
+                all_urls.update(dynamic_urls)
+            except Exception as e:
+                logger.debug(f"DynamicCrawler bonus failed (non-critical): {e}")
+            
+            # ── Auto-authentication: login to discover protected endpoints ──
+            if await self._try_auto_auth():
+                logger.info("[Discovery] Auth succeeded — re-crawling authenticated pages...")
+                auth_crawler = FastCrawler(self._client, self.config)
+                auth_urls = await auth_crawler.crawl(target, depth=self.config.crawl_depth)
+                all_urls.update(auth_urls)
+                self._forms.extend(auth_crawler.get_forms())
+                self._post_forms.extend(auth_crawler.get_post_forms())
+            
+            all_urls.add(target)
+            urls = [u for u in all_urls if not self.config.is_static_file(u)]
+            logger.info(
+                f"Discovery: {len(urls)} URLs, {len(self._forms)} forms, "
+                f"{len(self._post_forms)} POST forms"
+            )
             return urls[:self.config.crawl_max_urls]
         except Exception as e:
             logger.warning(f"Discovery failed: {e}")
             return [target]
     
+    async def _try_auto_auth(self) -> bool:
+        """Try to authenticate using discovered login forms with common creds."""
+        if not self._post_forms:
+            return False
+        
+        for form in self._post_forms:
+            inputs = form.inputs
+            user_fields = [k for k in inputs if k.lower() in
+                          ("username", "user", "email", "login", "name", "user_name")]
+            pass_fields = [k for k in inputs if k.lower() in
+                          ("password", "pass", "pwd", "passwd", "secret")]
+            
+            if not user_fields or not pass_fields:
+                continue
+            
+            logger.info(f"[Auth] Login form found: {form.url} ({user_fields[0]}/{pass_fields[0]})")
+            
+            for username, password in self.COMMON_CREDS:
+                try:
+                    data = {k: v for k, v in inputs.items()}
+                    data[user_fields[0]] = username
+                    data[pass_fields[0]] = password
+                    
+                    resp = await self._client.post(form.url, data=data)
+                    if not resp:
+                        continue
+                    
+                    # Check for Set-Cookie on ANY response (200 or 302)
+                    set_cookie = ""
+                    if hasattr(resp, 'headers') and resp.headers:
+                        set_cookie = resp.headers.get('set-cookie', '')
+                    
+                    if set_cookie:
+                        # Parse cookie: "name=value; Path=/; ..."
+                        cookie_main = set_cookie.split(';')[0].strip()
+                        if '=' in cookie_main:
+                            cname, cvalue = cookie_main.split('=', 1)
+                            self._client.set_cookie(cname.strip(), cvalue.strip())
+                            logger.info(f"[Auth] SUCCESS — logged in as '{username}' via {form.url}")
+                            return True
+                    
+                    # Also check if we got a redirect to dashboard/home (success indicator)
+                    if resp.status_code in (302, 303):
+                        location = resp.headers.get('location', '') if resp.headers else ''
+                        if any(kw in location.lower() for kw in ('dashboard', 'home', 'index', 'profile', 'admin')):
+                            logger.info(f"[Auth] Redirect to {location} suggests login success")
+                            # Cookie might already be set by httpx cookie jar
+                            return True
+                
+                except Exception as e:
+                    logger.debug(f"[Auth] Login attempt failed: {e}")
+        
+        return False
+    
     async def _scan_urls(self, urls: List[str]) -> None:
         """Scan all URLs."""
         sem = asyncio.Semaphore(self.config.concurrency)
+        
+        # Set total scan count: URLs × scanners
+        num_scanners = len(self._scanners)
+        self._progress.total_scans = len(urls) * num_scanners
+        self._progress.completed_scans = 0
         
         async def scan_one(url: str):
             async with sem:
@@ -153,9 +333,6 @@ class ScanOrchestrator:
                     return
                 await self._scan_url(url)
                 self._progress.scanned_urls += 1
-                self._progress.elapsed_seconds = time.time() - self._start_time
-                if self.on_progress:
-                    self.on_progress(self._progress)
         
         tasks = [asyncio.create_task(scan_one(u)) for u in urls]
         for t in tasks:
@@ -177,6 +354,7 @@ class ScanOrchestrator:
         for name, scanner in self._scanners:
             if self._shutdown_event.is_set():
                 break
+            self._progress.current_scanner = name
             try:
                 # Define callback for real-time reporting
                 def on_find(finding: Dict):
@@ -193,6 +371,12 @@ class ScanOrchestrator:
                 logger.warning(f"[{name}] Timeout: {url[:50]}")
             except Exception as e:
                 logger.warning(f"[{name}] Scan failed for {url[:50]}: {e}")
+            finally:
+                # Update progress after EVERY scanner run (not just per-URL)
+                self._progress.completed_scans += 1
+                self._progress.elapsed_seconds = time.time() - self._start_time
+                if self.on_progress:
+                    self.on_progress(self._progress)
     
     async def _apply_adaptation(self, signal) -> None:
         """Apply tactical adjustments based on engine signal."""
@@ -218,15 +402,15 @@ class ScanOrchestrator:
             logger.info(f"[Adaptation] Shifting to Stealth tactical mode")
 
     def _add_finding(self, finding: Any, scanner: str) -> None:
-        """Add deduplicated finding."""
-        # Detect if it's a dict or object
+        """Add deduplicated finding with real-time CVSS scoring."""
+        # Normalize to dict
         if hasattr(finding, "to_dict"):
             data = finding.to_dict()
-            vuln_obj = finding
-        else:
+        elif isinstance(finding, dict):
             data = finding
-            # If it's a dict, we might have issues with some methods, but let's try to be compatible
-            vuln_obj = finding 
+        else:
+            logger.warning(f"[Finding] Unexpected finding type from {scanner}: {type(finding)}")
+            return
 
         key = f"{data.get('url')}:{data.get('param')}:{data.get('type')}"
         h = hash(key)
@@ -235,31 +419,155 @@ class ScanOrchestrator:
             return
         
         self._finding_hashes.add(h)
+
+        # Real-time CVSS scoring on each finding as it arrives
+        if self.config.auto_cvss:
+            try:
+                enrich_finding_with_cvss(data)
+            except Exception:
+                pass
+
         self._findings.append(data)
         self._progress.total_findings += 1
         
+        # Pass dict to stats
         if hasattr(self._stats, "add_vulnerability"):
-            self._stats.add_vulnerability(vuln_obj)
-            
-        logger.info(f"[Finding] {data.get('type')} @ {data.get('url')[:50]} ({scanner})")
+            try:
+                self._stats.add_vulnerability(data)
+            except Exception:
+                pass  # Stats are non-critical
+
+        cvss_str = f" (CVSS {data.get('cvss_score', '?')})" if "cvss_score" in data else ""
+        logger.info(f"[Finding] {data.get('type')} @ {data.get('url', '')[:50]} ({scanner}){cvss_str}")
         
         if self.on_finding:
             self.on_finding(data)
     
+    async def _enrich_findings(self, target: str) -> None:
+        """Post-scan enrichment pipeline: remediation, chains, evidence."""
+        if not self._findings:
+            return
+
+        # 1. Attach remediation info (CWE, OWASP, fix steps)
+        if self.config.enrich_remediation:
+            logger.info("[Enrich] Attaching remediation guidance...")
+            for f in self._findings:
+                try:
+                    enrich_finding_with_remediation(f)
+                except Exception:
+                    pass
+
+        # 2. Generate PoC reproduction data (curl commands, steps)
+        logger.info("[Enrich] Generating proof-of-concept reproduction steps...")
+        enrich_findings_with_poc(self._findings)
+
+        # 3. Attach evidence data
+        if self.config.collect_evidence:
+            self._evidence.enrich_findings(self._findings)
+
+        # 4. Detect exploitation chains
+        if self.config.detect_chains:
+            logger.info("[Enrich] Analyzing vulnerability chains...")
+            chains = detect_chains(self._findings)
+            if chains:
+                logger.info(f"[Enrich] Discovered {len(chains)} exploitation chains")
+                self._findings.append({
+                    "type": "exploitation_chains",
+                    "url": target,
+                    "severity": chains[0].severity if chains else "info",
+                    "chains": [c.to_dict() for c in chains],
+                    "chain_count": len(chains),
+                })
+
+        # 5. AI Brain: Advanced chain analysis (if available)
+        if self._brain and self._brain.is_active:
+            try:
+                logger.info("AI Brain: analyzing exploitation chains...")
+                chain_analysis = await self._brain.analyze_chains(self._findings, target)
+                if chain_analysis.chains:
+                    logger.info(
+                        f"AI Brain: found {len(chain_analysis.chains)} AI chains, "
+                        f"overall risk: {chain_analysis.overall_risk}"
+                    )
+                    self._findings.append({
+                        "type": "ai_chain_analysis",
+                        "url": target,
+                        "severity": chain_analysis.overall_risk,
+                        "chains": [
+                            {
+                                "name": c.name,
+                                "severity": c.severity,
+                                "confidence": c.confidence,
+                                "steps": [{"step": s.step, "action": s.action, "vuln_type": s.vuln_type} for s in c.steps],
+                                "impact": c.impact,
+                            }
+                            for c in chain_analysis.chains
+                        ],
+                        "recommendations": chain_analysis.recommendations,
+                    })
+            except Exception as e:
+                logger.warning(f"AI Brain chain analysis failed: {e}")
+
+        # 6. Attach fingerprint data
+        if self._fingerprint:
+            self._findings.append({
+                "type": "target_fingerprint",
+                "url": target,
+                "severity": "info",
+                "fingerprint": self._fingerprint.to_dict(),
+                "missing_security_headers": self._fingerprint.missing_security_headers,
+            })
+
     async def _report(self, target: str) -> None:
-        """Generate report."""
-        # Removed check 'if not self._findings:' to ensure report is always saved
+        """Generate report and save evidence."""
         try:
             from src.reporting.manager import ReportManager
-            # Ensure reports directory exists
             os.makedirs("reports", exist_ok=True)
             report_file = ReportManager().save_json(self._findings, target)
             logger.info(f"[Report] Saved scan report to {report_file}")
-            # Also print to stdout if verbose
             if self.config.verbose:
                 print(f"\n[+] Report saved: {report_file}")
         except Exception as e:
             logger.error(f"[Report] Failed to save report: {e}")
+
+        # Save evidence artifacts
+        if self.config.collect_evidence and self._evidence.get_all_records():
+            try:
+                evidence_path = self._evidence.save("reports/evidence")
+                logger.info(f"[Evidence] Saved to {evidence_path}")
+            except Exception as e:
+                logger.error(f"[Evidence] Failed to save: {e}")
+
+    async def _run_cortex(self, target: str) -> None:
+        """Run Cortex phase if enabled and AI Brain is active."""
+        if not getattr(self.config, "enable_cortex", False):
+            return
+        if not self._findings:
+            return
+        if not self._brain:
+            logger.warning("[Cortex] Requested but AI Brain object was not initialized; skipping Cortex phase.")
+            return
+
+        try:
+            logger.info("[Cortex] Running validation, autonomous probing, and narrative generation...")
+            cortex_result = await self._brain.run_cortex(
+                findings=self._findings,
+                target_url=target,
+                client=self._client,
+                max_agent_steps=getattr(self.config, "cortex_autonomous_steps", 30),
+                stream_reasoning=getattr(self.config, "cortex_stream_reasoning", True),
+            )
+            self._findings = list(cortex_result.findings)
+            self._findings.append(cortex_result.to_summary_finding(target))
+            logger.info(
+                "[Cortex] Complete: raw=%s validated=%s noise_reduction=%s%% agent_steps=%s",
+                cortex_result.metrics.get("raw_findings"),
+                cortex_result.metrics.get("validated_findings"),
+                cortex_result.metrics.get("noise_reduction_percent"),
+                cortex_result.agent_steps,
+            )
+        except Exception as e:
+            logger.warning(f"[Cortex] Failed (continuing with base findings): {e}")
     
     async def _cleanup(self) -> None:
         """Proper cleanup of resources."""
@@ -267,8 +575,8 @@ class ScanOrchestrator:
             await self._client.close()
     
     def _result(self, target: str, aborted: bool = False, error: str = None) -> ScanResult:
-        """Build result."""
-        return ScanResult(
+        """Build result with enriched metadata."""
+        result = ScanResult(
             target=target,
             findings=self._findings,
             urls_crawled=self._progress.total_urls,
@@ -277,6 +585,11 @@ class ScanOrchestrator:
             aborted=aborted,
             error=error,
         )
+        # Attach extra metadata to the result object
+        result.fingerprint = self._fingerprint.to_dict() if self._fingerprint else None
+        result.evidence_summary = self._evidence.summary() if self._evidence else None
+        result.scan_profile = self.config.scan_profile
+        return result
     
     
     def _setup_signals(self) -> None:

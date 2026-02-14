@@ -65,6 +65,9 @@ class ScannerConfig:
     enable_idor: bool = True
     enable_jwt: bool = True
     enable_csrf: bool = True
+    enable_open_redirect: bool = True
+    enable_bac: bool = False  # Requires roles_profile.json config
+    enable_info_disclosure: bool = True
     
     # Discovery
     enable_crawl: bool = True
@@ -99,11 +102,35 @@ class ScannerConfig:
     oob_provider: str = "local"
     oob_domain: Optional[str] = None
     
+    # AI Brain
+    enable_ai_brain: bool = False
+    ai_provider: Optional[str] = None  # "hackclub", "gemini", "openai", "ollama", or None for auto
+    ai_api_key: Optional[str] = None  # API key (Gemini or OpenAI)
+    ai_hackclub_key: Optional[str] = None  # Hack Club AI proxy key (env: HACKCLUB_API_KEY)
+    ai_model: Optional[str] = None  # Model name override
+    ai_ollama_model: str = "llama3.1"
+    
+    # V-8 Cortex
+    enable_cortex: bool = False
+    cortex_model: str = "phi3:3.8b"
+    cortex_autonomous_steps: int = 30
+    cortex_stream_reasoning: bool = True
+    
+    # Scan Profile
+    scan_profile: Optional[str] = None  # quick, standard, deep, stealth, bug_bounty, api
+    
     # Standard
     user_agent: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
     custom_headers: Dict[str, str] = field(default_factory=dict)
     scan_timeout: float = 3600.0
     wordlist_path: Optional[str] = None  # Path to external wordlist (e.g. rockyou.txt)
+    
+    # Evidence & Reporting Enhancements
+    collect_evidence: bool = True     # Capture request/response pairs for findings
+    auto_cvss: bool = True            # Auto-calculate CVSS 3.1 scores
+    detect_chains: bool = True        # Detect vulnerability exploitation chains
+    enrich_remediation: bool = True   # Attach CWE/OWASP/fix info to findings
+    fingerprint_target: bool = True   # Probe target tech stack before scanning
     
     # Factory methods
     @classmethod
@@ -143,6 +170,9 @@ class ScannerConfig:
         if self.enable_idor: modules.append("idor")
         if self.enable_jwt: modules.append("jwt")
         if self.enable_csrf: modules.append("csrf")
+        if self.enable_open_redirect: modules.append("open_redirect")
+        if self.enable_bac: modules.append("bac")
+        if self.enable_info_disclosure: modules.append("info_disclosure")
         return modules
     
     def is_static_file(self, url: str) -> bool:
@@ -158,6 +188,12 @@ class ScannerConfig:
             errors.append("concurrency must be >= 1")
         if not self.get_enabled_modules():
             errors.append("At least one scan module must be enabled")
+        if self.scan_profile:
+            valid_profiles = {"quick", "standard", "deep", "stealth", "bug_bounty", "api"}
+            if self.scan_profile.lower().replace("-", "_") not in valid_profiles:
+                errors.append(f"Invalid scan_profile: {self.scan_profile}. Valid: {', '.join(sorted(valid_profiles))}")
+        if self.cortex_autonomous_steps < 0:
+            errors.append("cortex_autonomous_steps must be >= 0")
         return errors
 
 

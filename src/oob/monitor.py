@@ -46,7 +46,7 @@ class CallbackMonitor:
         """Poll interactsh server."""
         callbacks = []
         correlation_id = self.domain.split('.')[0] if self.domain else None
-        if not correlation_id:
+        if not correlation_id or not self.interactsh_server:
             return []
             
         poll_url = f"https://{self.interactsh_server}/poll?id={correlation_id}"
@@ -65,15 +65,70 @@ class CallbackMonitor:
         return callbacks
 
     async def _poll_custom(self, payload_id: str) -> List[OOBCallback]:
-        """Poll custom server."""
-        poll_url = f"https://{self.domain}/api/callbacks?payload_id={payload_id}"
-        callbacks = []
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.get(poll_url)
-            if response.status_code == 200:
-                 # Custom parsing logic here
-                 pass  # Logged above or intentional skip
+        """Poll custom server via HTTP API for callbacks."""
+        if not self.domain:
+            return []
+        base = self.domain.replace("https://", "").replace("http://", "").rstrip("/")
+        scheme = "http" if self.domain.startswith("http://") else "https"
+        poll_url = f"{scheme}://{base}/api/callbacks?payload_id={payload_id}"
+        callbacks: List[OOBCallback] = []
+        try:
+            async with httpx.AsyncClient(timeout=10.0, verify=False) as client:
+                response = await client.get(poll_url)
+                if response.status_code == 200:
+                    data = response.json()
+                    items = data.get("data") or data.get("callbacks") or (data if isinstance(data, list) else [])
+                    for item in items:
+                        cb = self._parse_custom_callback(item)
+                        if cb:
+                            callbacks.append(cb)
+        except Exception as e:
+            logger.debug(f"[OOB] Custom poll error: {e}")
         return callbacks
+
+    def _parse_custom_callback(self, item: Any) -> Optional[OOBCallback]:
+        """Parse a callback item from custom server API response."""
+        try:
+            protocol_map = {
+                "dns": OOBProtocol.DNS,
+                "http": OOBProtocol.HTTP,
+                "https": OOBProtocol.HTTPS,
+                "smtp": OOBProtocol.SMTP,
+                "ftp": OOBProtocol.FTP,
+                "smb": OOBProtocol.SMB,
+                "ldap": OOBProtocol.LDAP,
+            }
+            protocol_str = str(item.get("protocol", "http")).lower()
+            protocol = protocol_map.get(protocol_str, OOBProtocol.HTTP)
+
+            ts_val = item.get("timestamp", "")
+            try:
+                if isinstance(ts_val, datetime):
+                    timestamp = ts_val
+                elif isinstance(ts_val, str):
+                    timestamp = datetime.fromisoformat(ts_val.replace("Z", "+00:00"))
+                else:
+                    timestamp = datetime.now()
+            except Exception:
+                timestamp = datetime.now()
+
+            raw = item.get("raw_data") or item.get("raw_data_bytes") or item.get("raw-request")
+            if isinstance(raw, bytes):
+                raw_data = raw.decode("utf-8", errors="replace")
+            else:
+                raw_data = str(raw) if raw else str(item)
+
+            return OOBCallback(
+                callback_id=item.get("callback_id", str(uuid.uuid4())),
+                protocol=protocol,
+                timestamp=timestamp,
+                source_ip=item.get("source_ip", item.get("remote-address", "unknown")),
+                raw_data=raw_data[:10000],
+                vulnerability_confirmed=item.get("vulnerability_confirmed", True),
+            )
+        except Exception as e:
+            logger.debug(f"[OOB] Parse custom callback error: {e}")
+            return None
 
     def _parse_interactsh_callback(self, item: dict) -> Optional[OOBCallback]:
         """Parse interactsh callback item."""

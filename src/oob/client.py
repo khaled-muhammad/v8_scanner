@@ -9,6 +9,7 @@ or a dedicated secure callback infrastructure.
 import logging
 import time
 import asyncio
+from datetime import datetime
 from typing import Optional, Tuple, List, Dict, Any
 
 from .types import OOBProtocol, VulnCategory, OOBCallback, OOBPayload
@@ -81,7 +82,7 @@ class OOBClient:
             protocol=protocol,
             vuln_category=vuln_category,
             callback_url=callback_url,
-            created_at=time.localtime() # timestamp handled in dataclass
+            created_at=datetime.now()
         )
         
         return payload_id, payload_str
@@ -90,18 +91,21 @@ class OOBClient:
         """Check for callbacks via Monitor."""
         start = time.time()
         found = []
-        while time.time() - start < timeout:
-            new_cbs = await self.monitor.poll_callbacks(payload_id)
-            if new_cbs:
-                for cb in new_cbs:
-                    analyzed = self.monitor.analyze_callback(cb)
-                    found.append(analyzed)
-                    # Store
-                    if payload_id not in self.callbacks:
-                        self.callbacks[payload_id] = []
-                    self.callbacks[payload_id].append(analyzed)
-                break
-            await asyncio.sleep(0.5)
+        try:
+            while time.time() - start < timeout:
+                new_cbs = await self.monitor.poll_callbacks(payload_id)
+                if new_cbs:
+                    for cb in new_cbs:
+                        analyzed = self.monitor.analyze_callback(cb)
+                        found.append(analyzed)
+                        # Store
+                        if payload_id not in self.callbacks:
+                            self.callbacks[payload_id] = []
+                        self.callbacks[payload_id].append(analyzed)
+                    break
+                await asyncio.sleep(0.5)
+        except Exception as e:
+            logger.error(f"[OOBClient] Error checking callbacks for {payload_id}: {e}")
         return found
         
     def _generate_id(self) -> str:

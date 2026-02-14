@@ -60,11 +60,14 @@ class BaseScanner(ABC):
     Base class for all vulnerability scanners.
     """
     
-    def __init__(self, config=None, client=None):
+    def __init__(self, config=None, client=None, **kwargs):
         self.config = config
         self.client = client
         self.logger = logging.getLogger(self.__class__.__name__)
         self.on_finding_callback = None
+        self.findings: List[Dict[str, Any]] = []
+        # Alias: some scanners reference self.settings instead of self.config
+        self.settings = config
     
     @property
     def scanner_name(self) -> str:
@@ -72,19 +75,40 @@ class BaseScanner(ABC):
         return self.__class__.__name__.lower().replace("scanner", "")
     
     @abstractmethod
-    async def scan(self, target: str) -> List[Vulnerability]:
-        """Scan target for vulnerabilities."""
+    async def scan(self, target: str, **kwargs) -> list:
+        """
+        Scan target for vulnerabilities.
+        
+        Subclasses may accept additional keyword args (e.g. param_list).
+        May return List[Vulnerability] or List[Dict] — execute() handles both.
+        """
         pass  # Logged above or intentional skip
     
     async def execute(self, target: str, on_finding=None) -> List[Dict]:
         """Execute scan and return findings as dicts."""
         self.on_finding_callback = on_finding
+        self.reset_state()
         try:
-            vulns = await self.scan(target)
-            return [v.to_dict() for v in vulns]
+            results = await self.scan(target)
+            
+            # Normalize results: accept both List[Vulnerability] and List[Dict]
+            findings: List[Dict] = []
+            for item in (results or []):
+                if isinstance(item, dict):
+                    findings.append(item)
+                elif hasattr(item, "to_dict"):
+                    findings.append(item.to_dict())
+            
+            # Merge any findings reported via log_result() that weren't in the return
+            for f in self.findings:
+                if f not in findings:
+                    findings.append(f)
+            
+            return findings
         except Exception as e:
             self.logger.error(f"Scan failed: {e}")
-            return []
+            # Return any findings collected via callbacks before the crash
+            return list(self.findings)
     
     def report_finding(self, vulnerability: Vulnerability) -> None:
         """Report a finding immediately if callback is set."""
@@ -94,6 +118,10 @@ class BaseScanner(ABC):
             except Exception as e:
                 self.logger.error(f"Error in on_finding callback: {e}")
     
+    def reset_state(self) -> None:
+        """Reset scanner state between scans."""
+        self.findings = []
+
     async def _rate_limit(self, url: str = "") -> None:
         """
         Apply rate limiting between requests.
@@ -182,6 +210,8 @@ class BaseScanner(ABC):
             scanner_name=self.scanner_name
         )
         self.report_finding(vuln)
-        return vuln.to_dict()
+        finding_dict = vuln.to_dict()
+        self.findings.append(finding_dict)
+        return finding_dict
 
 __all__ = ["BaseScanner", "Vulnerability", "Severity"]

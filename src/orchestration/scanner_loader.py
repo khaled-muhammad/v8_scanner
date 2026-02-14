@@ -20,6 +20,7 @@ SCANNER_MAP = {
     "csrf": ("src.scanners.csrf.scanner", "CSRFScanner"),
     "bac": ("src.scanners.bac.scanner", "BACScanner"),
     "open_redirect": ("src.scanners.open_redirect.scanner", "OpenRedirectScanner"),
+    "info_disclosure": ("src.scanners.info_disclosure.scanner", "InfoDisclosureScanner"),
 }
 
 

@@ -43,6 +43,7 @@ class SQLIScanner(BaseScanner):
     async def scan(self, target: str) -> List[Vulnerability]:
         """
         Scan the target URL for SQL Injection vulnerabilities.
+        Tests both GET query parameters AND POST form parameters.
         """
         vulnerabilities: List[Vulnerability] = []
         
@@ -54,33 +55,207 @@ class SQLIScanner(BaseScanner):
             logger.error(f"[{self.scanner_name}] Failed to parse URL: {e}")
             return []
 
-        if not query_params:
-            logger.info(f"[{self.scanner_name}] No parameters found to scan in {target}")
-            return []
+        # 2. Test GET query parameters
+        if query_params:
+            for param, values in query_params.items():
+                logger.debug(f"[{self.scanner_name}] Scanning GET param: {param}")
+                
+                baseline = await self._measure_baseline(target)
+                if not baseline:
+                    continue
 
-        # 2. Iterate through parameters
-        for param, values in query_params.items():
-            logger.debug(f"[{self.scanner_name}] Scanning parameter: {param}")
-            
-            # Baseline request (measure normal latency/content)
-            baseline = await self._measure_baseline(target)
-            if not baseline:
-                logger.warning(f"[{self.scanner_name}] Could not establish baseline for {target}")
-                continue
+                vulns = await self._test_error_based(target, param, query_params)
+                vulnerabilities.extend(vulns)
 
-            # 3. Test Error-Based
-            vulns = await self._test_error_based(target, param, query_params)
-            vulnerabilities.extend(vulns)
+                vulns = await self._test_time_based(target, param, query_params, baseline_latency=baseline['latency'])
+                vulnerabilities.extend(vulns)
 
-            # 4. Test Time-Based (Blind)
-            vulns = await self._test_time_based(target, param, query_params, baseline_latency=baseline['latency'])
-            vulnerabilities.extend(vulns)
+                vulns = await self._test_boolean_based(target, param, query_params, baseline_content=baseline)
+                vulnerabilities.extend(vulns)
 
-            # 5. Test Boolean-Based (Blind)
-            vulns = await self._test_boolean_based(target, param, query_params, baseline_content=baseline)
-            vulnerabilities.extend(vulns)
+        # 3. Test POST forms on this page
+        form_vulns = await self._test_post_forms(target)
+        vulnerabilities.extend(form_vulns)
 
         return vulnerabilities
+    
+    async def _test_post_forms(self, url: str) -> List[Vulnerability]:
+        """Discover and test POST forms for SQL injection."""
+        vulns = []
+        
+        try:
+            # Strip query params for form discovery
+            parsed = urlparse(url)
+            base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+            
+            resp = await self.client.get(base_url, vuln_type="sqli")
+            if not resp or not resp.text:
+                return vulns
+            
+            # Extract POST forms
+            import re as _re
+            form_pattern = _re.compile(r'<form\b[^>]*>(.*?)</form>', _re.I | _re.S)
+            
+            for fm in form_pattern.finditer(resp.text):
+                form_tag = fm.group(0)
+                form_body = fm.group(1)
+                
+                # Check method
+                mm = _re.search(r'method=["\']([^"\']*)["\']', form_tag, _re.I)
+                method = mm.group(1).upper() if mm else "GET"
+                if method != "POST":
+                    continue
+                
+                # Extract action
+                am = _re.search(r'action=["\']([^"\']*)["\']', form_tag, _re.I)
+                action = am.group(1) if am else ""
+                from urllib.parse import urljoin
+                action_url = urljoin(base_url, action) if action else base_url
+                
+                # Extract input names
+                inputs = {}
+                for inp in _re.finditer(r'<input\b[^>]*>', form_body, _re.I):
+                    ih = inp.group(0)
+                    nm = _re.search(r'name=["\']([^"\']+)["\']', ih, _re.I)
+                    if not nm:
+                        continue
+                    name = nm.group(1)
+                    vm = _re.search(r'value=["\']([^"\']*)["\']', ih, _re.I)
+                    value = vm.group(1) if vm else "test"
+                    tm = _re.search(r'type=["\']([^"\']+)["\']', ih, _re.I)
+                    itype = tm.group(1).lower() if tm else "text"
+                    if itype in ("submit", "button", "image", "reset"):
+                        continue
+                    inputs[name] = value
+                
+                if not inputs:
+                    continue
+                
+                logger.info(f"[{self.scanner_name}] Testing POST form: {action_url} params={list(inputs.keys())}")
+                
+                # Test each input field for SQLi
+                for param_name in inputs:
+                    v = await self._test_form_field_sqli(action_url, inputs, param_name)
+                    vulns.extend(v)
+        
+        except Exception as e:
+            logger.debug(f"[{self.scanner_name}] POST form discovery failed: {e}")
+        
+        return vulns
+    
+    async def _test_form_field_sqli(self, action_url: str, inputs: Dict, target_param: str) -> List[Vulnerability]:
+        """Test a single POST form field for SQL injection."""
+        vulns = []
+        
+        # Error-based payloads
+        db_type = DatabaseType.GENERIC
+        if self._detected_db:
+            db_type = getattr(DatabaseType, self._detected_db.upper(), DatabaseType.GENERIC)
+        
+        payloads = get_payloads(
+            database=db_type,
+            technique=SQLiTechnique.ERROR_BASED,
+            evasion_level=1
+        )
+        
+        for payload in payloads[:30]:  # Limit to top 30 for POST forms
+            try:
+                data = dict(inputs)
+                data[target_param] = payload
+                
+                resp = await self.client.post(action_url, data=data, vuln_type="sqli")
+                if not resp or not resp.text:
+                    continue
+                
+                is_error, db_type_detected, matched_pattern = detect_sql_error(resp.text, payload)
+                
+                if is_error:
+                    if db_type_detected and db_type_detected != "generic":
+                        self._detected_db = db_type_detected
+                    
+                    v = Vulnerability(
+                        vuln_type="SQL Injection (Error-Based)",
+                        url=action_url,
+                        severity=Severity.CRITICAL,
+                        description=f"SQL Error detected in POST parameter '{target_param}'",
+                        evidence=f"Database: {db_type_detected}, Pattern: {matched_pattern}",
+                        param=target_param,
+                        payload=payload,
+                        extra_data={
+                            "technique": "ERROR_BASED",
+                            "method": "POST",
+                            "database": db_type_detected,
+                            "pattern": matched_pattern
+                        }
+                    )
+                    vulns.append(v)
+                    self.report_finding(v)
+                    return vulns  # One confirmed is enough per param
+            
+            except Exception as e:
+                logger.debug(f"[{self.scanner_name}] POST SQLi test failed: {e}")
+        
+        # Time-based blind via POST
+        time_payloads = get_payloads(
+            database=db_type,
+            technique=SQLiTechnique.TIME_BLIND,
+            evasion_level=2
+        )
+        
+        # Measure baseline POST latency
+        try:
+            start = time.time()
+            await self.client.post(action_url, data=dict(inputs), vuln_type="sqli")
+            baseline_latency = time.time() - start
+        except Exception:
+            baseline_latency = 1.0
+        
+        for payload in time_payloads[:10]:
+            try:
+                data = dict(inputs)
+                data[target_param] = payload
+                
+                start = time.time()
+                await self.client.post(action_url, data=data, vuln_type="sqli", timeout=12)
+                duration = time.time() - start
+                
+                if duration >= baseline_latency + 4.0:
+                    v = Vulnerability(
+                        vuln_type="SQL Injection (Time-Based Blind)",
+                        url=action_url,
+                        severity=Severity.CRITICAL,
+                        description=f"Time delay in POST parameter '{target_param}'",
+                        evidence=f"Delay: {duration:.2f}s (baseline: {baseline_latency:.2f}s)",
+                        param=target_param,
+                        payload=payload,
+                        extra_data={
+                            "technique": "TIME_BASED",
+                            "method": "POST",
+                            "duration": duration,
+                            "baseline": baseline_latency,
+                        }
+                    )
+                    vulns.append(v)
+                    self.report_finding(v)
+                    return vulns
+            except asyncio.TimeoutError:
+                v = Vulnerability(
+                    vuln_type="SQL Injection (Time-Based Blind)",
+                    url=action_url,
+                    severity=Severity.CRITICAL,
+                    description=f"Request timeout in POST parameter '{target_param}'",
+                    evidence=f"Timeout indicates time-based blind SQLi",
+                    param=target_param,
+                    payload=payload,
+                    extra_data={"technique": "TIME_BASED", "method": "POST", "timeout": True}
+                )
+                vulns.append(v)
+                self.report_finding(v)
+                return vulns
+            except Exception:
+                continue
+        
+        return vulns
 
     async def _measure_baseline(self, url: str) -> Dict:
         """Measure baseline latency and content length."""

@@ -224,14 +224,13 @@ class ResponseClassifier:
             confidence = 0.95
             evidence.append("Rate limit pattern detected")
             
-            # Parse Retry-After header
-            retry_after = headers.get("retry-after", headers.get("Retry-After"))
-            if retry_after:
+            # Parse Retry-After header (actual value used later in the method)
+            ra_header = headers.get("retry-after", headers.get("Retry-After"))
+            if ra_header:
                 try:
-                    retry_seconds = float(retry_after)
-                    evidence.append(f"Retry-After: {retry_seconds}s")
+                    evidence.append(f"Retry-After: {float(ra_header)}s")
                 except ValueError:
-                    retry_seconds = None
+                    pass
         
         # Check for CAPTCHA
         if any(p.search(body_lower) for p in self._captcha_regex):

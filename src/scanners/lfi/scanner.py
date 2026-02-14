@@ -102,7 +102,7 @@ class LFIScanner(BaseScanner):
     async def _test_request(self, url, param, payload, method="GET", json_mode=False):
         poc_enabled = self._is_poc_enabled()
         headers = get_headers(session_manager=self.session_manager, deterministic=True)
-        attempts = max(1, int(getattr(self.settings, "request_retries", 3)))
+        attempts = max(1, int(getattr(self.config, "max_retries", 3)))
         params = {param: payload}
         data: Optional[dict] = None
         json_data: Optional[dict] = None

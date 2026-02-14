@@ -9,7 +9,7 @@ class SessionManager:
     """
     Manages session state, cookies, and authentication for scanners.
     """
-    def __init__(self, base_url: str):
+    def __init__(self, base_url: str = ""):
         self.base_url = base_url
         self.client = httpx.AsyncClient(verify=False, timeout=30.0)
         self.headers: Dict[str, str] = {
@@ -22,7 +22,7 @@ class SessionManager:
         self.allowed_auth_domains = domains
 
     async def ensure_async_client(self) -> httpx.AsyncClient:
-        if self.client.is_closed:
+        if self.client is None or self.client.is_closed:
             self.client = httpx.AsyncClient(verify=False, timeout=30.0, headers=self.headers, cookies=self.cookies)
         return self.client
 
@@ -34,6 +34,9 @@ class SessionManager:
             return False
             
         url = login_info.get("url")
+        if not url:
+            logger.error("[SessionManager] Login failed: no URL provided in login_info")
+            return False
         method = login_info.get("method", "POST")
         headers = login_info.get("headers", {})
         data = login_info.get("data")

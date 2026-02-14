@@ -49,7 +49,10 @@ class AdvancedEvasionTransport(httpx.AsyncHTTPTransport):
         ssl_context.check_hostname = False
         ssl_context.verify_mode = ssl.CERT_NONE  # For scanners, we often bypass SSL verify
         
-        super().__init__(verify=ssl_context, **kwargs)
+        # Note: httpx.AsyncHTTPTransport doesn't accept 'verify' directly.
+        # SSL context is applied at the AsyncClient level instead.
+        super().__init__(**kwargs)
+        self._ssl_context = ssl_context
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         """Override to enforce header order and other low-level behaviors."""

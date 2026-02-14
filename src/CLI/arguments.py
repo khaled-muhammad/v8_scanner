@@ -19,9 +19,14 @@ def create_advanced_parser() -> argparse.ArgumentParser:
     
     # Power Features
     power = scan_p.add_argument_group("ISEF Power Features")
-    power.add_argument("--profile", "-p", help="Load named profile")
+    power.add_argument("--profile", "-p", help="Load named profile (quick/standard/deep/stealth/bug_bounty/api)")
     power.add_argument("--save-profile", help="Save settings as profile")
     power.add_argument("--adaptive", "-a", action="store_true", help="Enable Autonomous Adaptation")
+    power.add_argument("--ai", action="store_true", help="Enable AI Brain (LLM-powered planning, analysis, payload crafting)")
+    power.add_argument("--cortex", action="store_true", help="Enable V-8 Cortex (AI validation, autonomous probing, narrative report)")
+    power.add_argument("--cortex-model", default="phi3:3.8b", help="Local model name for Cortex (for Ollama)")
+    power.add_argument("--cortex-steps", type=int, default=30, help="Max autonomous Cortex agent steps")
+    power.add_argument("--no-cortex-stream", action="store_true", help="Disable live Cortex reasoning stream")
     
     # Network/Performance
     perf = scan_p.add_argument_group("Network & Performance")

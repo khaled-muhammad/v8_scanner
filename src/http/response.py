@@ -65,6 +65,7 @@ class Response:
         self.url = url
         self.elapsed = elapsed
         self.request_method = request_method
+        self.classification = None  # Set by SmartClient after response classification
     
     @property
     def text(self) -> str:

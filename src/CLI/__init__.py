@@ -6,6 +6,13 @@ import sys
 import asyncio
 import os
 import logging
+
+# Load .env early (HACKCLUB_API_KEY, etc.)
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 from src.CLI.arguments import create_advanced_parser
 from src.CLI.profiles import ProfileManager
 from src.CLI.display import UIBuilder
@@ -74,8 +81,23 @@ async def main():
         
         # Evasion & Brain
         config.evasion_level = args.level
-        if hasattr(args, 'adaptive'): config.adaptive_mode = args.adaptive  # Match the config name
+        if hasattr(args, 'adaptive'): config.adaptive_mode = args.adaptive
+        if hasattr(args, 'ai') and args.ai: config.enable_ai_brain = True
+        if hasattr(args, 'cortex') and args.cortex:
+            config.enable_cortex = True
+            config.enable_ai_brain = True
+            config.ai_provider = config.ai_provider or "ollama"
+            config.cortex_model = args.cortex_model
+            config.ai_ollama_model = args.cortex_model
+            config.cortex_autonomous_steps = args.cortex_steps
+            config.cortex_stream_reasoning = not args.no_cortex_stream
         config.enable_evasion = getattr(args, 'ghost', True)
+        
+        # Apply scan profile if provided
+        if hasattr(args, 'profile') and args.profile:
+            valid_profiles = {"quick", "standard", "deep", "stealth", "bug_bounty", "api"}
+            if args.profile.lower().replace("-", "_") in valid_profiles:
+                config.scan_profile = args.profile
         
         # Modules
         config.enable_sqli = not getattr(args, 'no_sqli', False)

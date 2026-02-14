@@ -1,614 +1,690 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>V-8 Scanner: Advanced Web Vulnerability Detection System - ISEF 2026</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700;900&display=swap"
-        rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V-8 Scanner — ISEF 2026 Final</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+/* ── Reset & Variables ── */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#06081a;--surface:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);
+  --text:#f0f0f0;--dim:rgba(255,255,255,0.55);--cyan:#00d4ff;--purple:#9d50bb;
+  --critical:#ff2d55;--high:#ff9500;--medium:#ffcc00;--low:#34c759;--info:#007aff;
+  --radius:14px;
+}
+html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);cursor:none}
+a,button,[role="button"]{cursor:none}
+
+/* ── Background ── */
+.bg{position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(ellipse at 20% 0%,rgba(0,212,255,.08),transparent 50%),
+             radial-gradient(ellipse at 80% 100%,rgba(157,80,187,.08),transparent 50%),
+             var(--bg)}
+canvas#particles{position:fixed;inset:0;z-index:-1;pointer-events:none}
+
+/* ── Slide Container ── */
+#deck{position:relative;width:100%;height:100%}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:60px 48px 80px;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s ease;transform:translateY(18px)}
+.slide.active{opacity:1;pointer-events:auto;transform:translateY(0)}
+
+/* ── Navigation ── */
+nav{position:fixed;bottom:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 28px;background:rgba(6,8,26,.85);backdrop-filter:blur(12px);border-top:1px solid var(--border)}
+nav button{background:none;border:1px solid var(--border);color:var(--dim);width:38px;height:38px;border-radius:50%;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+nav button:hover{border-color:var(--cyan);color:var(--cyan)}
+.progress-wrap{flex:1;margin:0 20px;display:flex;align-items:center;gap:10px}
+.progress-bar{flex:1;height:3px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--purple));transition:width .35s ease;border-radius:99px}
+.slide-num{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--dim);min-width:48px;text-align:center}
+
+/* ── Typography ── */
+h1{font-family:'Orbitron',sans-serif;font-weight:900;line-height:1.1}
+h2{font-family:'Orbitron',sans-serif;font-weight:700}
+h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.5px}
+@keyframes gradient-shift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.accent{background:linear-gradient(135deg,var(--cyan),var(--purple),var(--cyan));background-size:200% 200%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradient-shift 4s ease infinite}
+
+/* ── Layout helpers ── */
+.center{text-align:center}
+.inner{max-width:1100px;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.gap-sm{gap:12px}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;
+  transition:border-color .3s,box-shadow .3s,transform .3s}
+.card:hover{border-color:rgba(0,212,255,.3);box-shadow:0 0 20px rgba(0,212,255,.06),inset 0 0 20px rgba(0,212,255,.02);transform:translateY(-2px)}
+.card h3{margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.card p,.card li{color:var(--dim);font-size:.88rem;line-height:1.55}
+.card ul,.card ol{margin-left:16px}
+.icon-box{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.icon-cyan{background:rgba(0,212,255,.12);color:var(--cyan)}
+.icon-purple{background:rgba(157,80,187,.12);color:var(--purple)}
+.icon-red{background:rgba(255,45,85,.12);color:var(--critical)}
+.icon-green{background:rgba(52,199,89,.12);color:var(--low)}
+
+/* ── Title slide ── */
+.title-content{display:flex;flex-direction:column;align-items:center;gap:14px}
+.title-content h1{font-size:4.2rem}
+.title-content .sub{font-size:1.15rem;color:var(--dim);letter-spacing:3px;text-transform:uppercase}
+.title-content .meta{font-size:.9rem;color:var(--dim);margin-top:10px;display:flex;gap:24px}
+.title-content .meta span{display:flex;align-items:center;gap:6px}
+
+/* ── Stat row ── */
+.stat-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.stat-box{text-align:center;min-width:110px}
+.stat-box .num{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;display:block}
+.stat-box .lbl{font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+
+/* ── Bar chart ── */
+.bar-chart{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:grid;grid-template-columns:100px 1fr 50px;gap:10px;align-items:center;font-size:.85rem}
+.bar-label{color:var(--dim);text-align:right}
+.bar-track{height:14px;background:var(--surface);border:1px solid var(--border);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;width:0 !important;transition:width 1.2s cubic-bezier(.22,1,.36,1)}
+.slide.active .bar-fill{width:var(--w) !important}
+.bar-val{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--text)}
+
+/* ── Pipeline diagram ── */
+.pipeline{display:flex;align-items:center;gap:0;justify-content:center;flex-wrap:wrap}
+.pipe-node{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;text-align:center;min-width:120px}
+.pipe-node h3{font-size:.78rem;margin-bottom:4px}
+.pipe-node p{font-size:.72rem;color:var(--dim)}
+@keyframes pulse-arrow{0%,100%{opacity:.4;transform:translateX(0)}50%{opacity:1;transform:translateX(3px)}}
+.pipe-arrow{color:var(--cyan);font-size:1.2rem;margin:0 4px;flex-shrink:0;animation:pulse-arrow 2s ease infinite}
+.slide.active .pipe-arrow:nth-child(2){animation-delay:0s}
+.slide.active .pipe-arrow:nth-child(4){animation-delay:.3s}
+.slide.active .pipe-arrow:nth-child(6){animation-delay:.6s}
+.slide.active .pipe-arrow:nth-child(8){animation-delay:.9s}
+
+/* ── Comparison table ── */
+.cmp-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.cmp-table th{text-align:left;padding:10px 12px;border-bottom:2px solid var(--border);color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:.75rem;text-transform:uppercase;letter-spacing:1px}
+.cmp-table td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--dim)}
+.cmp-table tr:hover td{color:var(--text)}
+.cmp-table tbody tr{opacity:0;transform:translateX(-10px);transition:opacity .35s ease,transform .35s ease}
+.slide.active .cmp-table tbody tr{opacity:1;transform:translateX(0)}
+.slide.active .cmp-table tbody tr:nth-child(1){transition-delay:.05s}
+.slide.active .cmp-table tbody tr:nth-child(2){transition-delay:.08s}
+.slide.active .cmp-table tbody tr:nth-child(3){transition-delay:.11s}
+.slide.active .cmp-table tbody tr:nth-child(4){transition-delay:.14s}
+.slide.active .cmp-table tbody tr:nth-child(5){transition-delay:.17s}
+.slide.active .cmp-table tbody tr:nth-child(6){transition-delay:.20s}
+.slide.active .cmp-table tbody tr:nth-child(7){transition-delay:.23s}
+.slide.active .cmp-table tbody tr:nth-child(8){transition-delay:.26s}
+.slide.active .cmp-table tbody tr:nth-child(9){transition-delay:.29s}
+.slide.active .cmp-table tbody tr:nth-child(10){transition-delay:.32s}
+.slide.active .cmp-table tbody tr:nth-child(11){transition-delay:.35s}
+.slide.active .cmp-table tbody tr:nth-child(12){transition-delay:.38s}
+.slide.active .cmp-table tbody tr:nth-child(13){transition-delay:.41s}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.7rem;font-weight:700;text-transform:uppercase}
+.badge-yes{background:rgba(52,199,89,.15);color:var(--low);border:1px solid rgba(52,199,89,.3)}
+.badge-no{background:rgba(255,45,85,.12);color:var(--critical);border:1px solid rgba(255,45,85,.25)}
+
+/* ── Quote / callout ── */
+.callout{border-left:3px solid var(--cyan);padding:14px 20px;background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;margin:16px 0}
+.callout p{color:var(--dim);font-size:.9rem;font-style:italic}
+
+/* ── Section label ── */
+.section-label{font-family:'Orbitron',sans-serif;font-size:.7rem;color:var(--cyan);text-transform:uppercase;letter-spacing:3px;margin-bottom:8px}
+
+/* ── Animated entrance ── */
+.card,.pipe-node,.bar-row,.callout,.cmp-table{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .5s ease,border-color .2s}
+.slide.active .card,.slide.active .pipe-node,.slide.active .bar-row,.slide.active .callout,.slide.active .cmp-table{opacity:1;transform:translateY(0)}
+.slide.active .card:nth-child(1){transition-delay:.05s}
+.slide.active .card:nth-child(2){transition-delay:.12s}
+.slide.active .card:nth-child(3){transition-delay:.19s}
+.slide.active .card:nth-child(4){transition-delay:.26s}
+.slide.active .pipe-node:nth-child(1){transition-delay:.05s}
+.slide.active .pipe-node:nth-child(3){transition-delay:.12s}
+.slide.active .pipe-node:nth-child(5){transition-delay:.19s}
+.slide.active .pipe-node:nth-child(7){transition-delay:.26s}
+.slide.active .pipe-node:nth-child(9){transition-delay:.33s}
+.slide.active .bar-row:nth-child(1){transition-delay:.1s}
+.slide.active .bar-row:nth-child(2){transition-delay:.2s}
+.slide.active .bar-row:nth-child(3){transition-delay:.3s}
+.slide.active .bar-row:nth-child(4){transition-delay:.4s}
+.slide.active .callout{transition-delay:.25s}
+.slide.active .cmp-table{transition-delay:.1s}
+
+/* ── Title glow ring ── */
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes glow-rotate{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.glow-ring{position:absolute;width:420px;height:420px;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent,var(--cyan),transparent,var(--purple),transparent);
+  opacity:.08;filter:blur(60px);animation:glow-rotate 12s linear infinite;pointer-events:none;z-index:-1}
+
+/* ── Severity colors in table ── */
+.sev-critical{color:var(--critical);font-weight:600}
+.sev-high{color:var(--high);font-weight:600}
+.sev-medium{color:var(--medium);font-weight:600}
+.sev-low{color:var(--low);font-weight:600}
+
+/* ── Responsive ── */
+@media(max-width:900px){
+  .grid3,.grid4{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+  .title-content h1{font-size:2.6rem}
+  .slide{padding:40px 20px 80px}
+  .pipeline{flex-direction:column}
+  .pipe-arrow{transform:rotate(90deg)}
+  .glow-ring{width:250px;height:250px}
+}
+</style>
 </head>
-
 <body>
-    <div class="bg-gradient"></div>
+<div class="bg"></div>
+<canvas id="particles"></canvas>
+<!-- Spotlight highlight shape -->
+<div id="spotlight" style="position:fixed;pointer-events:none;z-index:9998;border-radius:8px;
+  background:rgba(0,212,255,.06);border:1.5px solid rgba(0,212,255,.25);
+  box-shadow:0 0 16px 2px rgba(0,212,255,.1);
+  transition:top .18s ease,left .18s ease,width .18s ease,height .18s ease,opacity .18s ease;
+  opacity:0;will-change:top,left,width,height"></div>
+<!-- Small dot cursor -->
+<div id="cursor-dot" style="position:fixed;pointer-events:none;z-index:9999;top:0;left:0;will-change:transform;opacity:0;transition:opacity .15s">
+  <div style="width:8px;height:8px;border-radius:50%;background:#00d4ff;margin:-4px 0 0 -4px;box-shadow:0 0 8px 3px rgba(0,212,255,.4)"></div>
+</div>
 
-    <main id="presentation-container">
+<div id="deck">
 
-        <!-- Slide 1: Title -->
-        <section class="slide active" id="slide-1">
-            <div class="content title-slide">
-                <img src="v-8 logo.png" alt="V-8 Scanner Logo" class="logo">
-                <h1>V-8 Scanner</h1>
-                <h2 class="subtitle">Advanced Web Vulnerability Detection System</h2>
-                <div class="metadata">
-                    <p><strong>Category:</strong> Computer Science - Cybersecurity</p>
-                    <p><strong>ISEF 2026</strong></p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 2: Problem Statement -->
-        <section class="slide" id="slide-2">
-            <div class="content">
-                <h2>Problem Statement</h2>
-                <div class="problem-box">
-                    <p class="lead">Web applications are the primary attack vector for cybercriminals, yet existing
-                        security scanners face critical limitations:</p>
-                    <ul class="problem-list">
-                        <li><strong>WAF Evasion Failure:</strong> Modern Web Application Firewalls (WAFs) block 90%+ of
-                            standard scanning attempts</li>
-                        <li><strong>Lack of Context:</strong> Traditional scanners use "shotgun" approaches without
-                            understanding application logic</li>
-                        <li><strong>Poor Evidence Quality:</strong> Findings lack forensic-grade proof needed for
-                            remediation</li>
-                        <li><strong>Limited Coverage:</strong> Most tools detect only 3-5 vulnerability classes</li>
-                    </ul>
-                </div>
-                <div class="stat-box">
-                    <div class="stat">
-                        <span class="number">43%</span>
-                        <span class="label">of data breaches involve web applications</span>
-                    </div>
-                    <div class="stat">
-                        <span class="number">$4.45M</span>
-                        <span class="label">average cost of a data breach (2023)</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 3: Hypothesis & Objectives -->
-        <section class="slide" id="slide-3">
-            <div class="content">
-                <h2>Hypothesis & Research Objectives</h2>
-                <div class="hypothesis-box">
-                    <h3>Hypothesis</h3>
-                    <p>A vulnerability scanner utilizing <strong>raw socket manipulation</strong>, <strong>intelligent
-                            attack chaining</strong>, and <strong>forensic evidence capture</strong> can achieve
-                        significantly higher detection rates and WAF bypass success compared to conventional HTTP-based
-                        scanners.</p>
-                </div>
-                <div class="objectives-grid">
-                    <div class="objective-card">
-                        <div class="objective-number">1</div>
-                        <h4>Comprehensive Detection</h4>
-                        <p>Detect 12+ vulnerability classes including SQLi, XSS, RCE, SSRF, JWT attacks, and HTTP
-                            smuggling</p>
-                    </div>
-                    <div class="objective-card">
-                        <div class="objective-number">2</div>
-                        <h4>WAF Evasion</h4>
-                        <p>Implement 191+ evasion techniques using raw packet manipulation and protocol-level attacks
-                        </p>
-                    </div>
-                    <div class="objective-card">
-                        <div class="objective-number">3</div>
-                        <h4>Intelligent Scanning</h4>
-                        <p>Develop stateful attack chaining with conditional logic trees for context-aware penetration
-                        </p>
-                    </div>
-                    <div class="objective-card">
-                        <div class="objective-number">4</div>
-                        <h4>Forensic Evidence</h4>
-                        <p>Capture microsecond-precision timing, raw bytes, and one-click reproducible PoCs</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 4: Methodology - Architecture -->
-        <section class="slide" id="slide-4">
-            <div class="content">
-                <h2>Methodology: System Architecture</h2>
-                <div class="architecture-diagram">
-                    <div class="arch-layer">
-                        <h4>Layer 1: Raw Socket Engine</h4>
-                        <p>Low-level TCP/IP control for malformed packet injection</p>
-                        <div class="tech-tags">
-                            <span>Python Sockets</span>
-                            <span>Async I/O</span>
-                            <span>Byte Manipulation</span>
-                        </div>
-                    </div>
-                    <div class="arch-arrow">↓</div>
-                    <div class="arch-layer">
-                        <h4>Layer 2: Vulnerability Scanners</h4>
-                        <p>12 specialized detection modules with 191 evasion variants</p>
-                        <div class="tech-tags">
-                            <span>SQLi</span>
-                            <span>XSS</span>
-                            <span>RCE</span>
-                            <span>SSRF</span>
-                            <span>JWT</span>
-                            <span>Smuggling</span>
-                            <span>CSRF</span>
-                            <span>IDOR</span>
-                            <span>LFI</span>
-                            <span>+3 more</span>
-                        </div>
-                    </div>
-                    <div class="arch-arrow">↓</div>
-                    <div class="arch-layer">
-                        <h4>Layer 3: Attack Orchestration</h4>
-                        <p>YAML-based logic trees for stateful, conditional scanning</p>
-                        <div class="tech-tags">
-                            <span>State Management</span>
-                            <span>Token Extraction</span>
-                            <span>Chained Attacks</span>
-                        </div>
-                    </div>
-                    <div class="arch-arrow">↓</div>
-                    <div class="arch-layer">
-                        <h4>Layer 4: Forensic Reporting</h4>
-                        <p>Evidence-grade output with timing analysis and reproduction</p>
-                        <div class="tech-tags">
-                            <span>Raw Byte Capture</span>
-                            <span>Timing (μs)</span>
-                            <span>cURL Generation</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 5: Key Innovation - Raw Socket Engine -->
-        <section class="slide" id="slide-5">
-            <div class="content">
-                <h2>Key Innovation: Raw Socket Engine</h2>
-                <div class="innovation-split">
-                    <div class="innovation-left">
-                        <h3>The Problem with Standard Libraries</h3>
-                        <div class="code-comparison">
-                            <div class="code-block bad">
-                                <h4>❌ Standard HTTP (httpx/requests)</h4>
-                                <pre>GET /api/user?id=1 HTTP/1.1
-Host: target.com
-Content-Length: 0
-
-# Automatically normalized
-# WAF easily detects patterns</pre>
-                            </div>
-                            <div class="code-block good">
-                                <h4>✅ Raw Socket Manipulation</h4>
-                                <pre>GET /api/user?id=1 HTTP/1.1
-Host: target.com
-Content-Length: 10
-Content-Length: 0
-
-# Dual headers confuse WAF
-# Backend uses first value</pre>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="innovation-right">
-                        <h3>Advanced Techniques</h3>
-                        <ul class="technique-list">
-                            <li>
-                                <strong>HTTP Desync & Smuggling</strong>
-                                <p>Mismatched Content-Length/Transfer-Encoding to bypass reverse proxies</p>
-                            </li>
-                            <li>
-                                <strong>Null-Byte Poisoning</strong>
-                                <p>Injecting %00 in headers where parsers fail</p>
-                            </li>
-                            <li>
-                                <strong>Header Duplication</strong>
-                                <p>Testing "First-Win" vs "Last-Win" WAF logic</p>
-                            </li>
-                            <li>
-                                <strong>Protocol Violations</strong>
-                                <p>Intentionally malformed requests that reach backend</p>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 6: Attack Chaining -->
-        <section class="slide" id="slide-6">
-            <div class="content">
-                <h2>Intelligent Attack Chaining</h2>
-                <div class="comparison-table">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Feature</th>
-                                <th>Traditional Scanners</th>
-                                <th>V-8 Scanner</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Strategy</strong></td>
-                                <td>Shotgun (Random)</td>
-                                <td>Sniper (Targeted)</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Context Awareness</strong></td>
-                                <td>None</td>
-                                <td>Stateful (Remembers Tokens)</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Authentication</strong></td>
-                                <td>Stops at login</td>
-                                <td>Bypasses with extracted credentials</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Logic Flow</strong></td>
-                                <td>Linear</td>
-                                <td>Conditional (YAML-based)</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="chain-example">
-                    <h3>Example Attack Chain</h3>
-                    <div class="chain-flow">
-                        <div class="chain-step">
-                            <span class="step-num">1</span>
-                            <p>Port Discovery</p>
-                        </div>
-                        <span class="arrow">→</span>
-                        <div class="chain-step">
-                            <span class="step-num">2</span>
-                            <p>If port 8080 open<br>→ Try default creds</p>
-                        </div>
-                        <span class="arrow">→</span>
-                        <div class="chain-step">
-                            <span class="step-num">3</span>
-                            <p>If login success<br>→ Extract JWT</p>
-                        </div>
-                        <span class="arrow">→</span>
-                        <div class="chain-step">
-                            <span class="step-num">4</span>
-                            <p>Use token to scan<br>/api/admin endpoints</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 7: Results - Capabilities -->
-        <section class="slide" id="slide-7">
-            <div class="content">
-                <h2>Results: Detection Capabilities</h2>
-                <div class="results-grid">
-                    <div class="result-card">
-                        <h3>12+</h3>
-                        <p>Vulnerability Classes</p>
-                    </div>
-                    <div class="result-card">
-                        <h3>191</h3>
-                        <p>WAF Evasion Techniques</p>
-                    </div>
-                    <div class="result-card">
-                        <h3>μs</h3>
-                        <p>Timing Precision</p>
-                    </div>
-                    <div class="result-card">
-                        <h3>100%</h3>
-                        <p>Reproducible PoCs</p>
-                    </div>
-                </div>
-                <div class="vulnerability-breakdown">
-                    <h3>Comprehensive Vulnerability Coverage</h3>
-                    <div class="vuln-grid">
-                        <div class="vuln-item">
-                            <i data-lucide="database" class="vuln-icon"></i>
-                            <span class="vuln-name">SQL Injection</span>
-                            <span class="vuln-count">29 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="shield-check" class="vuln-icon"></i>
-                            <span class="vuln-name">JWT Attacks</span>
-                            <span class="vuln-count">20 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="terminal" class="vuln-icon"></i>
-                            <span class="vuln-name">XSS</span>
-                            <span class="vuln-count">18 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="shuffle" class="vuln-icon"></i>
-                            <span class="vuln-name">HTTP Smuggling</span>
-                            <span class="vuln-count">12 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="cpu" class="vuln-icon"></i>
-                            <span class="vuln-name">RCE</span>
-                            <span class="vuln-count">4 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="globe" class="vuln-icon"></i>
-                            <span class="vuln-name">SSRF</span>
-                            <span class="vuln-count">4 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="link-2-off" class="vuln-icon"></i>
-                            <span class="vuln-name">CSRF</span>
-                            <span class="vuln-count">5 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="lock-open" class="vuln-icon"></i>
-                            <span class="vuln-name">IDOR</span>
-                            <span class="vuln-count">4 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="folder-search" class="vuln-icon"></i>
-                            <span class="vuln-name">LFI</span>
-                            <span class="vuln-count">4 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="external-link" class="vuln-icon"></i>
-                            <span class="vuln-name">Open Redirect</span>
-                            <span class="vuln-count">4 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="user-x" class="vuln-icon"></i>
-                            <span class="vuln-name">Broken Auth</span>
-                            <span class="vuln-count">4 variants</span>
-                        </div>
-                        <div class="vuln-item">
-                            <i data-lucide="radio" class="vuln-icon"></i>
-                            <span class="vuln-name">Out-of-Band</span>
-                            <span class="vuln-count">13 variants</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 8: Forensic Evidence -->
-        <section class="slide" id="slide-8">
-            <div class="content">
-                <h2>Forensic Evidence Suite</h2>
-                <div class="forensic-features">
-                    <div class="forensic-card">
-                        <h3><i data-lucide="binary" class="forensic-icon"></i> Raw Byte Capture</h3>
-                        <p>Exact binary data sent and received, preserving all protocol-level details</p>
-                        <div class="example-box">
-                            <code>b'\x47\x45\x54\x20\x2f\x61\x70\x69...'</code>
-                        </div>
-                    </div>
-                    <div class="forensic-card">
-                        <h3><i data-lucide="timer" class="forensic-icon"></i> Microsecond Timing</h3>
-                        <p>Critical for time-based SQL injection and blind vulnerability detection</p>
-                        <div class="example-box">
-                            <code>Response time: 5,234,891 μs (5.23s)</code>
-                        </div>
-                    </div>
-                    <div class="forensic-card">
-                        <h3><i data-lucide="git-compare" class="forensic-icon"></i> Delta Analysis</h3>
-                        <p>Highlights exact changes in response body to prove exploitation</p>
-                        <div class="example-box">
-                            <code>+ "role": "admin" (added 14 bytes)</code>
-                        </div>
-                    </div>
-                    <div class="forensic-card">
-                        <h3><i data-lucide="refresh-ccw" class="forensic-icon"></i> One-Click Reproduction</h3>
-                        <p>Generated cURL commands with raw flags for instant verification</p>
-                        <div class="example-box">
-                            <code>curl --raw -H "X-Forwarded-For: 127.0.0.1"...</code>
-                        </div>
-                    </div>
-                </div>
-                <div class="forensic-importance">
-                    <p><strong>Scientific Validity:</strong> This forensic-grade evidence ensures findings are
-                        verifiable, reproducible, and defensible—meeting the highest standards for security research.
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 9: Comparison Analysis -->
-        <section class="slide" id="slide-9">
-            <div class="content">
-                <h2>Analysis: Comparison with Industry Tools</h2>
-                <div class="comparison-matrix">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Feature</th>
-                                <th>OWASP ZAP</th>
-                                <th>Burp Suite</th>
-                                <th>Nuclei</th>
-                                <th>V-8 Scanner</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Raw Socket Control</strong></td>
-                                <td>❌</td>
-                                <td>⚠️ Limited</td>
-                                <td>❌</td>
-                                <td>✅ Full</td>
-                            </tr>
-                            <tr>
-                                <td><strong>WAF Evasion Techniques</strong></td>
-                                <td>~20</td>
-                                <td>~50</td>
-                                <td>~30</td>
-                                <td>191</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Attack Chaining</strong></td>
-                                <td>❌</td>
-                                <td>⚠️ Manual</td>
-                                <td>⚠️ Basic</td>
-                                <td>✅ Automated</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Forensic Evidence</strong></td>
-                                <td>⚠️ Basic</td>
-                                <td>✅ Good</td>
-                                <td>❌</td>
-                                <td>✅ Advanced</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Vulnerability Classes</strong></td>
-                                <td>8</td>
-                                <td>10</td>
-                                <td>Variable</td>
-                                <td>12+</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Timing Precision</strong></td>
-                                <td>ms</td>
-                                <td>ms</td>
-                                <td>ms</td>
-                                <td>μs</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Open Source</strong></td>
-                                <td>✅</td>
-                                <td>⚠️ Limited</td>
-                                <td>✅</td>
-                                <td>✅</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="key-differentiators">
-                    <h3>Key Differentiators</h3>
-                    <ul>
-                        <li><strong>Protocol-Level Control:</strong> Only V-8 offers true raw socket manipulation for
-                            advanced evasion</li>
-                        <li><strong>Intelligent Automation:</strong> YAML-based attack chains eliminate manual
-                            intervention</li>
-                        <li><strong>Research-Grade Evidence:</strong> Microsecond timing and byte-level capture for
-                            scientific rigor</li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 10: Conclusion & Impact -->
-        <section class="slide" id="slide-10">
-            <div class="content">
-                <h2>Conclusion & Future Impact</h2>
-                <div class="conclusion-grid">
-                    <div class="conclusion-section">
-                        <h3>Research Contributions</h3>
-                        <ul>
-                            <li>Demonstrated that raw socket manipulation increases WAF bypass success by enabling
-                                protocol-level attacks</li>
-                            <li>Proved that stateful attack chaining significantly improves authenticated endpoint
-                                coverage</li>
-                            <li>Established forensic evidence standards for vulnerability research reproducibility</li>
-                        </ul>
-                    </div>
-                    <div class="conclusion-section">
-                        <h3>Real-World Applications</h3>
-                        <ul>
-                            <li><strong>Enterprise Security:</strong> Proactive vulnerability assessment before
-                                attackers exploit weaknesses</li>
-                            <li><strong>Bug Bounty Programs:</strong> Automated discovery of high-value security issues
-                            </li>
-                            <li><strong>Security Research:</strong> Educational tool for understanding modern attack
-                                techniques</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="future-work">
-                    <h3>Future Development</h3>
-                    <div class="future-grid">
-                        <div class="future-item">
-                            <h4>Phase A: C-Extensions</h4>
-                            <p>Optimize socket engine with compiled code for 10x speed improvement</p>
-                        </div>
-                        <div class="future-item">
-                            <h4>Phase B: ML Integration</h4>
-                            <p>Machine learning for adaptive payload generation based on WAF responses</p>
-                        </div>
-                        <div class="future-item">
-                            <h4>Phase C: Cloud Platform</h4>
-                            <p>Distributed scanning infrastructure for large-scale assessments</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="impact-statement">
-                    <p><strong>Impact:</strong> V-8 Scanner advances the state of web security testing by combining
-                        low-level protocol control with intelligent automation, enabling more thorough and effective
-                        vulnerability detection than existing tools.</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 11: References -->
-        <section class="slide" id="slide-11">
-            <div class="content references-slide">
-                <h2>References & Acknowledgments</h2>
-                <div class="references-list">
-                    <ol>
-                        <li>OWASP Foundation. (2021). "OWASP Top 10 - 2021: The Ten Most Critical Web Application
-                            Security Risks." <em>OWASP.org</em></li>
-                        <li>PortSwigger. (2023). "Web Security Academy: Advanced Topics in Web Security Testing."
-                            <em>PortSwigger.net</em>
-                        </li>
-                        <li>Kettle, J. (2019). "HTTP Desync Attacks: Request Smuggling Reborn." <em>Black Hat USA</em>
-                        </li>
-                        <li>IBM Security. (2023). "Cost of a Data Breach Report 2023." <em>IBM.com</em></li>
-                        <li>Clarke-Salt, P. (2009). "SQL Injection Attacks and Defense." <em>Syngress Publishing</em>
-                        </li>
-                        <li>Stuttard, D., & Pinto, M. (2011). "The Web Application Hacker's Handbook." <em>Wiley
-                                Publishing</em></li>
-                        <li>NIST. (2022). "National Vulnerability Database." <em>nvd.nist.gov</em></li>
-                    </ol>
-                </div>
-                <div class="acknowledgments">
-                    <h3>Technical Resources</h3>
-                    <ul>
-                        <li>Python Software Foundation - Async I/O and Socket Libraries</li>
-                        <li>OWASP Testing Guide v4.2</li>
-                        <li>CVE Database and Security Research Community</li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-
-        <!-- Slide 12: Thank You -->
-        <section class="slide" id="slide-12">
-            <div class="content thank-you-slide">
-                <img src="v-8 logo.png" alt="V-8 Scanner Logo" class="logo-large">
-                <h1>Thank You</h1>
-                <h2>Questions?</h2>
-                <div class="contact-info">
-                    <p><strong>V-8 Scanner</strong></p>
-                    <p>Advanced Web Vulnerability Detection System</p>
-                    <p class="tagline">Securing the Web, One Vulnerability at a Time</p>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <nav class="controls">
-        <button id="prev-btn" class="nav-btn" aria-label="Previous Slide">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M15 18l-6-6 6-6" />
-            </svg>
-        </button>
-        <div class="progress-container">
-            <div class="progress-bar" id="progress"></div>
-        </div>
-        <button id="next-btn" class="nav-btn" aria-label="Next Slide">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 18l6-6-6-6" />
-            </svg>
-        </button>
-    </nav>
-
-    <div class="slide-indicator">
-        <span id="current-slide">1</span> / <span id="total-slides">12</span>
+<!-- ════════════════════════════════════════════ SLIDE 1: TITLE ════════════════════════════════════════════ -->
+<section class="slide active">
+  <div class="inner title-content center" style="position:relative">
+    <div class="glow-ring"></div>
+    <img src="v-8 logo.png" alt="V-8 Scanner Logo" style="width:120px;height:120px;border-radius:20px;margin-bottom:6px;filter:drop-shadow(0 0 24px rgba(0,212,255,.25));animation:float 3s ease-in-out infinite">
+    <div class="section-label">ISEF 2026 &mdash; Computer Science</div>
+    <h1><span class="accent">V-8</span> Scanner</h1>
+    <p class="sub">AI-Augmented Web Vulnerability Detection &amp; Validation</p>
+    <div class="stat-row" style="margin-top:28px">
+      <div class="stat-box"><span class="num" style="color:var(--cyan)" data-count="12">0</span><span class="lbl">Scanner Modules</span></div>
+      <div class="stat-box"><span class="num" style="color:var(--purple)" data-count="36.7" data-suffix="k" data-decimals="1">0</span><span class="lbl">Lines of Code</span></div>
+      <div class="stat-box"><span class="num" style="color:var(--low)" data-count="81" data-suffix="%">0</span><span class="lbl">Detection Rate</span></div>
+      <div class="stat-box"><span class="num" style="color:var(--critical)" data-count="65" data-suffix="%">0</span><span class="lbl">Noise Reduction</span></div>
     </div>
+    <div class="meta">
+      <span><i data-lucide="user" style="width:14px"></i>Ibrahim Salah &g Khaled Muhammad</span>
+      <span><i data-lucide="map-pin" style="width:14px"></i> Egypt</span>
+      <span><i data-lucide="calendar" style="width:14px"></i> 2026</span>
+    </div>
+  </div>
+</section>
 
-    <script src="script.js"></script>
+<!-- ════════════════════════════════════════════ SLIDE 2: PROBLEM ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Motivation</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">The Problem</h2>
+    <div class="grid3">
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="alert-triangle" style="width:18px"></i></div> Noisy Output</h3>
+        <p>Existing scanners produce hundreds of raw findings. Security teams waste hours triaging false positives and duplicates before any real analysis begins.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="shield-off" style="width:18px"></i></div> Shallow Detection</h3>
+        <p>Most tools only test GET query parameters. POST forms, path-based IDOR, cookie-based JWT, and authenticated endpoints are routinely missed.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="file-x" style="width:18px"></i></div> No Actionable Reports</h3>
+        <p>Scan output is a flat list of technical payloads. Decision-makers receive no executive summary, no risk prioritization, and no remediation roadmap.</p>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:22px">
+      <p>"Can a small language model running on consumer hardware effectively validate scanner findings and generate actionable security intelligence?"</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ SLIDE 3: APPROACH ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Approach</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">System Architecture</h2>
+    <div class="pipeline" style="margin-bottom:22px">
+      <div class="pipe-node"><h3><i data-lucide="radar" style="width:14px"></i> Discover</h3><p>4-phase recon</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="scan" style="width:14px"></i> Scan</h3><p>12 modules</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="layers" style="width:14px"></i> Enrich</h3><p>CVSS, PoC, chains</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node" style="border-color:var(--cyan)"><h3 style="color:var(--cyan)"><i data-lucide="brain" style="width:14px"></i> Cortex AI</h3><p>Validate &amp; narrate</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="file-text" style="width:14px"></i> Report</h3><p>HTML + JSON</p></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="search" style="width:18px"></i></div> Discovery Engine</h3>
+        <ul>
+          <li>Recursive HTML spidering + form extraction</li>
+          <li>Path brute-forcing (100+ common endpoints)</li>
+          <li>Smart parameter probing per endpoint type</li>
+          <li>Auto-authentication with common credentials</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="cpu" style="width:18px"></i></div> Scan Modules</h3>
+        <ul>
+          <li>SQLi (error, blind, UNION), XSS (reflected, DOM)</li>
+          <li>RCE (output + time-based), LFI, SSRF</li>
+          <li>IDOR (query + path params), JWT, CSRF</li>
+          <li>Open Redirect, Info Disclosure, HTTP Smuggling</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ SLIDE 4: CORTEX ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Key Innovation</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">V-8 Cortex: AI Validation Layer</h2>
+    <div class="pipeline" style="margin-bottom:22px">
+      <div class="pipe-node"><h3><i data-lucide="filter" style="width:14px"></i> Validator</h3><p>Group, classify TP/FP</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="bot" style="width:14px"></i> Agent</h3><p>Autonomous probing</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="pen-tool" style="width:14px"></i> Narrator</h3><p>Executive report</p></div>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="check-circle" style="width:18px"></i></div> Validator</h3>
+        <p>Groups findings by endpoint, type, and parameter. Uses LLM classification to label each group as true positive, false positive, or duplicate. Deterministic fallback when offline.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="bot" style="width:18px"></i></div> Agent</h3>
+        <p>Bounded ReAct loop (max 30 steps). Proposes HTTP actions, observes responses, and generates findings from suspicious behavior. Fully autonomous within safety limits.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-green"><i data-lucide="file-text" style="width:18px"></i></div> Narrator</h3>
+        <p>Generates executive summary, risk matrix, per-finding attack narratives, and a prioritized remediation roadmap. Bridges the gap between technical output and decision-making.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <p>Cortex runs on consumer hardware via Ollama (3B-7B models) or falls back to cloud providers. No GPU required. All data stays local when using Ollama.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ SLIDE 5: GROUND TRUTH ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Experiment</div>
+    <h2 style="font-size:1.8rem;margin-bottom:18px">Ground Truth Validation</h2>
+    <p style="color:var(--dim);margin-bottom:16px;font-size:.9rem">A controlled Flask application with 17 intentional vulnerabilities was built as the test target. V-8 was evaluated against this known ground truth.</p>
+    <table class="cmp-table">
+      <thead><tr><th>#</th><th>Vulnerability</th><th>Severity</th><th>Detected</th><th>Findings</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>SQLi &mdash; POST /login</td><td class="sev-critical">Critical</td><td><span class="badge badge-yes">Yes</span></td><td>2</td></tr>
+        <tr><td>2</td><td>SQLi &mdash; GET /api/users?id=</td><td class="sev-critical">Critical</td><td><span class="badge badge-yes">Yes</span></td><td>15</td></tr>
+        <tr><td>3</td><td>Reflected XSS &mdash; /search?q=</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>26</td></tr>
+        <tr><td>4</td><td>RCE &mdash; /api/ping?host=</td><td class="sev-critical">Critical</td><td><span class="badge badge-yes">Yes</span></td><td>1</td></tr>
+        <tr><td>5</td><td>LFI &mdash; /download?file=</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>1</td></tr>
+        <tr><td>6</td><td>SSRF &mdash; /api/fetch?url=</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>3</td></tr>
+        <tr><td>7</td><td>IDOR &mdash; /api/profile/&lt;id&gt;</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>4</td></tr>
+        <tr><td>8</td><td>JWT alg:none</td><td class="sev-critical">Critical</td><td><span class="badge badge-no">No</span></td><td>0</td></tr>
+        <tr><td>9</td><td>JWT weak secret</td><td class="sev-high">High</td><td><span class="badge badge-no">No</span></td><td>0</td></tr>
+        <tr><td>10</td><td>Open Redirect &mdash; /redirect</td><td class="sev-medium">Medium</td><td><span class="badge badge-yes">Yes</span></td><td>4</td></tr>
+        <tr><td>11</td><td>CSRF &mdash; /settings, /register, /login</td><td class="sev-medium">Medium</td><td><span class="badge badge-yes">Yes</span></td><td>3</td></tr>
+        <tr><td>12</td><td>Info Disclosure &mdash; /api/debug</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>1</td></tr>
+        <tr><td>13</td><td>Missing Security Headers</td><td class="sev-low">Low</td><td><span class="badge badge-yes">Yes</span></td><td>1</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:14px;display:flex;gap:24px;font-size:.85rem;color:var(--dim)">
+      <span><strong style="color:var(--low)">11/13</strong> scanner-detectable vulns found</span>
+      <span><strong style="color:var(--critical)">2</strong> missed (JWT token extraction limitation)</span>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ SLIDE 6: RESULTS ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Results</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">Cortex Validation Results</h2>
+    <div class="grid2">
+      <div>
+        <h3 style="margin-bottom:14px;color:var(--cyan);font-size:.85rem">Finding Reduction</h3>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="bar-label">Raw findings</span><div class="bar-track"><div class="bar-fill" style="--w:100%;background:var(--info);transition-delay:.1s"></div></div><span class="bar-val">133</span></div>
+          <div class="bar-row"><span class="bar-label">Validated</span><div class="bar-track"><div class="bar-fill" style="--w:34.6%;background:var(--low);transition-delay:.25s"></div></div><span class="bar-val">46</span></div>
+          <div class="bar-row"><span class="bar-label">False positives</span><div class="bar-track"><div class="bar-fill" style="--w:28.6%;background:var(--critical);transition-delay:.4s"></div></div><span class="bar-val">38</span></div>
+          <div class="bar-row"><span class="bar-label">Duplicates</span><div class="bar-track"><div class="bar-fill" style="--w:36.8%;background:var(--medium);transition-delay:.55s"></div></div><span class="bar-val">49</span></div>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:14px;color:var(--cyan);font-size:.85rem">Key Metrics</h3>
+        <div class="stat-row" style="flex-direction:column;align-items:flex-start;gap:14px">
+          <div class="stat-box" style="text-align:left"><span class="num" style="font-size:2.4rem;color:var(--low)" data-count="65.4" data-suffix="%" data-decimals="1">0</span><span class="lbl">Noise Reduction</span></div>
+          <div class="stat-box" style="text-align:left"><span class="num" style="font-size:2.4rem;color:var(--cyan)" data-count="81" data-suffix="%">0</span><span class="lbl">Ground Truth Detection Rate</span></div>
+          <div class="stat-box" style="text-align:left"><span class="num" style="font-size:2.4rem;color:var(--purple)" data-count="0">0</span><span class="lbl">True Positives Lost</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:18px">
+      <p>Cortex reduced 133 raw findings to 46 validated findings while preserving every true positive. 38 false positives and 49 duplicates were removed without manual intervention.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ SLIDE 7: BEFORE / AFTER ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Ablation</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">Before &amp; After Cortex</h2>
+    <div class="grid2">
+      <div class="card" style="border-color:rgba(255,45,85,.2)">
+        <h3><div class="icon-box icon-red"><i data-lucide="x-circle" style="width:18px"></i></div> Without Cortex</h3>
+        <ul>
+          <li>133 raw findings dumped to report</li>
+          <li>38 false positives (SQLi on RCE endpoint)</li>
+          <li>49 duplicate entries for same vulnerability</li>
+          <li>No executive summary or risk prioritization</li>
+          <li>Manual triage required before any action</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:rgba(52,199,89,.2)">
+        <h3><div class="icon-box icon-green"><i data-lucide="check-circle" style="width:18px"></i></div> With Cortex</h3>
+        <ul>
+          <li>46 validated, deduplicated findings</li>
+          <li>False positives classified with reasoning</li>
+          <li>Executive summary + risk matrix generated</li>
+          <li>Prioritized remediation roadmap produced</li>
+          <li>Report ready for decision-makers immediately</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:18px">
+      <p>The same scan data, processed two ways. Cortex transforms raw scanner output into an actionable security assessment without losing signal.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ SLIDE 8: EVASION & ADAPTATION ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Technical Depth</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">Evasion &amp; Adaptation Engine</h2>
+    <div class="grid3">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="ghost" style="width:18px"></i></div> WAF Evasion</h3>
+        <p>25+ WAF profiles. Polyglot payloads, encoding chains (URL, Unicode, Base64, double-encoding), and TLS fingerprint mimicry (Chrome, Firefox, Safari).</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="activity" style="width:18px"></i></div> Adaptive Engine</h3>
+        <p>Real-time response analysis. Automatically throttles on rate-limiting, escalates evasion on WAF blocks, and shifts techniques when detection patterns change.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-green"><i data-lucide="shield" style="width:18px"></i></div> Enrichment Pipeline</h3>
+        <p>CVSS 3.1 auto-scoring, CWE/OWASP mapping, PoC generation (curl commands), evidence capture, and 10 exploitation chain detection rules.</p>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="globe" style="width:18px"></i></div> Multi-Provider AI</h3>
+        <p>Automatic failover across 4 LLM providers: local Ollama (privacy-first), HackClub DeepSeek R1, Google Gemini, and OpenAI. No single point of failure.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="terminal" style="width:18px"></i></div> Reasoning Trace</h3>
+        <p>Every AI decision is captured with phase, kind, and text. Traces are embedded in the HTML report for full auditability and reproducibility.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ SLIDE 9: LIMITATIONS ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Limitations &amp; Future Work</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">Honest Assessment</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="alert-circle" style="width:18px"></i></div> Current Limitations</h3>
+        <ul>
+          <li>JWT scanner cannot extract tokens from Set-Cookie responses (2 vulns missed)</li>
+          <li>Broken Access Control requires manual role configuration</li>
+          <li>Validation accuracy depends on LLM quality; 3B models are less precise than 7B+</li>
+          <li>Agent probing is bounded and may miss complex multi-step exploits</li>
+          <li>Tested on one controlled application; broader benchmarking needed</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-green"><i data-lucide="arrow-up-right" style="width:18px"></i></div> Planned Improvements</h3>
+        <ul>
+          <li>Fix JWT cookie extraction for complete auth vulnerability coverage</li>
+          <li>Fine-tune a small model on security validation data for higher accuracy</li>
+          <li>Benchmark against OWASP Benchmark and HackTheBox targets</li>
+          <li>Add stored XSS and DOM-based detection</li>
+          <li>Implement collaborative multi-agent scanning</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ SLIDE 10: CONCLUSION ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner center">
+    <div class="section-label">Conclusion</div>
+    <h2 style="font-size:2rem;margin-bottom:24px">Summary of Contributions</h2>
+    <div class="grid2 gap-sm" style="text-align:left;margin-bottom:28px">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="target" style="width:18px"></i></div> Detection</h3>
+        <p>81% ground truth coverage across 12 vulnerability classes with automated discovery, authentication, and POST/path parameter testing.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="brain" style="width:18px"></i></div> Validation</h3>
+        <p>65% noise reduction via AI-powered false positive elimination and duplicate collapsing, with zero true positive loss.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-green"><i data-lucide="file-text" style="width:18px"></i></div> Communication</h3>
+        <p>Automated executive summaries, risk matrices, and remediation roadmaps bridging the gap between scanner output and decision-making.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="lock" style="width:18px"></i></div> Privacy</h3>
+        <p>Fully functional with local inference (Ollama). No data leaves the machine. Resilient fallback to cloud providers when needed.</p>
+      </div>
+    </div>
+    <h1 style="font-size:3rem;margin-bottom:10px"><span class="accent">V-8</span> Scanner</h1>
+    <p style="color:var(--dim);font-size:1rem">AI-Augmented Web Vulnerability Detection &amp; Validation</p>
+    <p style="color:var(--dim);font-size:.85rem;margin-top:16px">Thank you &mdash; Questions welcome</p>
+  </div>
+</section>
+
+</div><!-- /deck -->
+
+<!-- ── Navigation ── -->
+<nav>
+  <button id="prev" aria-label="Previous"><i data-lucide="chevron-left" style="width:18px"></i></button>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="slide-num" id="slideNum">1 / 10</span>
+  </div>
+  <button id="next" aria-label="Next"><i data-lucide="chevron-right" style="width:18px"></i></button>
+</nav>
+
+<script>
+// ── Presentation Engine ──
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let current = 0;
+
+function go(idx) {
+  if (idx < 0 || idx >= total) return;
+  slides[current].classList.remove('active');
+  current = idx;
+  slides[current].classList.add('active');
+  document.getElementById('progressFill').style.width = ((current / (total - 1)) * 100) + '%';
+  document.getElementById('slideNum').textContent = (current + 1) + ' / ' + total;
+}
+
+// Animated number counters
+function animateCounters(slide) {
+  slide.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseFloat(el.dataset.count);
+    const suffix = el.dataset.suffix || '';
+    const decimals = el.dataset.decimals ? parseInt(el.dataset.decimals) : 0;
+    const duration = 1200;
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - t, 3); // ease-out cubic
+      const val = (target * ease).toFixed(decimals);
+      el.textContent = val + suffix;
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+// Enhanced go with counter animation
+function nav(idx) {
+  go(idx);
+  setTimeout(() => animateCounters(slides[current]), 100);
+}
+
+document.getElementById('prev').onclick = () => nav(current - 1);
+document.getElementById('next').onclick = () => nav(current + 1);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); nav(current + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); nav(current - 1); }
+  if (e.key === 'Home') nav(0);
+  if (e.key === 'End') nav(total - 1);
+  const num = parseInt(e.key);
+  if (num >= 1 && num <= total) nav(num - 1);
+  if (e.key === '0') nav(9);
+});
+
+let touchX = 0;
+document.addEventListener('touchstart', e => { touchX = e.changedTouches[0].screenX; });
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].screenX - touchX;
+  if (dx < -50) nav(current + 1);
+  if (dx > 50) nav(current - 1);
+});
+
+// Spotlight + dot cursor
+const dot = document.getElementById('cursor-dot');
+const spot = document.getElementById('spotlight');
+const PAD = 6;
+
+document.addEventListener('mousemove', e => {
+  dot.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+  dot.style.opacity = '1';
+
+  // Find the element under cursor
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (!el || el === document.body || el === document.documentElement || el.id === 'deck') {
+    spot.style.opacity = '0';
+    return;
+  }
+
+  // Walk up to find the best highlight target
+  let target = el;
+  const hitTags = new Set(['P','LI','H1','H2','H3','SPAN','STRONG','TD','TH','A','BUTTON']);
+  const containerTags = new Set(['DIV','SECTION','NAV','TABLE','THEAD','TBODY','TR','UL','OL','MAIN']);
+
+  // If we hit a tiny inline element, prefer its parent
+  if (!hitTags.has(target.tagName) && !target.classList.contains('card') && !target.classList.contains('pipe-node') &&
+      !target.classList.contains('stat-box') && !target.classList.contains('callout') && !target.classList.contains('badge')) {
+    // Walk up to find a suitable target
+    let walk = target;
+    for (let i = 0; i < 4 && walk.parentElement; i++) {
+      walk = walk.parentElement;
+      if (hitTags.has(walk.tagName) || walk.classList.contains('card') || walk.classList.contains('pipe-node') ||
+          walk.classList.contains('stat-box') || walk.classList.contains('callout')) {
+        target = walk;
+        break;
+      }
+    }
+  }
+
+  // Don't highlight large containers
+  if (containerTags.has(target.tagName) && !target.classList.contains('card') && !target.classList.contains('pipe-node') &&
+      !target.classList.contains('callout') && !target.classList.contains('stat-box')) {
+    spot.style.opacity = '0';
+    return;
+  }
+
+  const r = target.getBoundingClientRect();
+  if (r.width < 10 || r.height < 5 || r.width > window.innerWidth * 0.85) {
+    spot.style.opacity = '0';
+    return;
+  }
+
+  spot.style.top = (r.top - PAD) + 'px';
+  spot.style.left = (r.left - PAD) + 'px';
+  spot.style.width = (r.width + PAD * 2) + 'px';
+  spot.style.height = (r.height + PAD * 2) + 'px';
+  spot.style.opacity = '1';
+});
+
+document.addEventListener('mouseleave', () => { dot.style.opacity = '0'; spot.style.opacity = '0'; });
+
+// ── Particle constellation ──
+(function(){
+  const c = document.getElementById('particles');
+  const ctx = c.getContext('2d');
+  let W, H;
+  function resize(){ W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+
+  const COUNT = 50;
+  const LINK_DIST = 140;
+  const particles = [];
+  for(let i = 0; i < COUNT; i++){
+    particles.push({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
+      r: Math.random() * 1.5 + .5
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    // Links
+    for(let i = 0; i < COUNT; i++){
+      for(let j = i + 1; j < COUNT; j++){
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if(d < LINK_DIST){
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(0,212,255,${.08 * (1 - d/LINK_DIST)})`;
+          ctx.lineWidth = .5;
+          ctx.stroke();
+        }
+      }
+    }
+    // Dots
+    for(const p of particles){
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,212,255,.2)';
+      ctx.fill();
+      p.x += p.vx; p.y += p.vy;
+      if(p.x < 0 || p.x > W) p.vx *= -1;
+      if(p.y < 0 || p.y > H) p.vy *= -1;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Init icons
+lucide.createIcons();
+nav(0);
+</script>
 </body>
-
 </html>

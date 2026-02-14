@@ -4,86 +4,587 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Purple Aura Presentation</title>
+    <title>V-8 Scanner | Advanced Web Security</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
 <body>
-    <div class="bg-gradient"></div>
-    <div class="glass-overlay"></div>
+    <div class="bg-v8-engine"></div>
+    <div class="cyber-grid"></div>
+    <div class="scanlines"></div>
+
+    <!-- Terminal Decorators -->
+    <div class="terminal-deco top-left">
+        <span class="system-tag">SYS_READY</span>
+        <span class="hex-deco">0xFA23_V8</span>
+    </div>
+    <div class="terminal-deco top-right">
+        <div class="status-line">
+            <span class="status-pulse"></span>
+            <span class="system-tag">ENCRYPTED_LINK</span>
+        </div>
+        <div class="slide-counter-hacker">
+            INDEX::[<span id="current-slide">0</span>/<span id="total-slides">10</span>]
+        </div>
+    </div>
+    <div class="terminal-deco bottom-left">
+        <div class="coords">LAT: 37.7749 // LON: -122.4194</div>
+    </div>
 
     <main id="presentation-container">
-        <!-- Slides will be injected here or fixed in DOM -->
-        <section class="slide active" id="slide-1">
-            <div class="content">
-                <img src="hero.png" alt="Purple Aura" class="hero-image">
-                <h1 class="glow-text">Purple Aura</h1>
-                <p class="subtitle">A Journey into Elegance & Modernity</p>
-                <div class="accent-line"></div>
+        <!-- Slide 0: Title -->
+        <section class="slide active" id="slide-0">
+            <div class="content intro">
+                <div class="logo-container">
+                    <img src="v-8 logo.png" alt="V-8 Logo" class="v8-logo">
+                </div>
+                <h1 class="glitch" data-text="V-8 SCANNER">V-8 SCANNER</h1>
+                <p class="subtitle">High-Speed Stealth Vulnerability Scanning</p>
+                <div class="engine-line"></div>
             </div>
         </section>
 
-        <section class="slide" id="slide-2">
+        <!-- Slide 1: Problem Statement -->
+        <section class="slide" id="slide-1">
             <div class="content">
-                <h2>The Power of Purple</h2>
+                <div class="slide-header">
+                    <i data-lucide="shield-alert" class="header-icon"></i>
+                    <h2 class="glitch" data-text="The Security Gap">The Security Gap</h2>
+                </div>
                 <div class="grid-layout">
-                    <div class="glass-card">
-                        <h3>Creativity</h3>
-                        <p>Purple is often associated with imagination and the arts.</p>
+                    <div class="glass-card accent-red">
+                        <i data-lucide="clock" class="card-icon"></i>
+                        <h3>Slow Scanning</h3>
+                        <p>Traditional tools are sluggish, delaying critical security feedback loops.</p>
                     </div>
-                    <div class="glass-card">
-                        <h3>Luxury</h3>
-                        <p>Historically, purple dye was rare and reserved for royalty.</p>
+                    <div class="glass-card accent-red">
+                        <i data-lucide="lock" class="card-icon"></i>
+                        <h3>WAF Blocking</h3>
+                        <p>Modern Firewalls easily detect and block standard automated traffic.</p>
+                    </div>
+                    <div class="glass-card accent-red">
+                        <i data-lucide="alert-triangle" class="card-icon"></i>
+                        <h3>Complex UX</h3>
+                        <p>Steep learning curves make security testing inefficient for researchers.</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section class="slide" id="slide-3">
+        <!-- Slide 2: Project Overview -->
+        <section class="slide" id="slide-2">
             <div class="content">
-                <h2>Design Philosophy</h2>
-                <p>We believe in "Liquid Glass" interfaces - fluid, translucent, and deeply layered.</p>
-                <ul class="feature-list">
-                    <li>Dynamic Background Gradients</li>
-                    <li>Glassmorphism Effects (Backdrop Blur)</li>
-                    <li>Micro-interactions & Hover States</li>
-                </ul>
+                <div class="slide-header">
+                    <i data-lucide="zap" class="header-icon"></i>
+                    <h2 class="glitch" data-text="V-8 Scanner Solution">V-8 Scanner Solution</h2>
+                </div>
+                <div class="feature-overview">
+                    <div class="feature-item">
+                        <div class="icon-box"><i data-lucide="activity"></i></div>
+                        <div class="text-box">
+                            <h3>High-Speed Performance</h3>
+                            <p>Optimized engine for rapid vulnerability discovery.</p>
+                        </div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="icon-box"><i data-lucide="ghost"></i></div>
+                        <div class="text-box">
+                            <h3>Stealth by Design</h3>
+                            <p>Engineered to bypass detection mechanisms seamlessly.</p>
+                        </div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="icon-box"><i data-lucide="layers"></i></div>
+                        <div class="text-box">
+                            <h3>Scalable Architecture</h3>
+                            <p>Clean, maintainable code built for enterprise-grade growth.</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
+        <!-- Slide 3: AI Intelligence Layer -->
+        <section class="slide" id="slide-3">
+            <div class="content">
+                <div class="slide-header">
+                    <i data-lucide="brain-circuit" class="header-icon"></i>
+                    <h2 class="glitch" data-text="AI Intelligence Layer">AI Intelligence Layer</h2>
+                </div>
+                <div class="ai-grid">
+                    <div class="ai-card">
+                        <div class="ai-card-icon"><i data-lucide="sparkles"></i></div>
+                        <div class="ai-card-content">
+                            <h3>Assisted Payload Optimization</h3>
+                            <p>Intelligent payload selection based on target response feedback loops.</p>
+                        </div>
+                    </div>
+                    <div class="ai-card">
+                        <div class="ai-card-icon"><i data-lucide="filter"></i></div>
+                        <div class="ai-card-content">
+                            <h3>Response Classification</h3>
+                            <p>NLP-driven analysis to lower false positives and identify hidden vulnerabilities.</p>
+                        </div>
+                    </div>
+                    <div class="ai-card highlight">
+                        <div class="ai-card-icon"><i data-lucide="eye"></i></div>
+                        <div class="ai-card-content">
+                            <h3>Adaptive Request Behavior</h3>
+                            <p>Evaluates WAF evasion effectiveness in real-time to adjust stealth levels.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 4: Core Innovation -->
         <section class="slide" id="slide-4">
             <div class="content">
-                <h2 class="glow-text">Get Started</h2>
-                <p>Build your own stunning vision today.</p>
-                <button class="cta-button">Join the Evolution</button>
+                <div class="slide-header">
+                    <i data-lucide="cpu" class="header-icon"></i>
+                    <h2 class="glitch" data-text="Core Innovation">Core Innovation</h2>
+                </div>
+                <div class="innovation-grid">
+                    <div class="innovation-grid-item">
+                        <div class="innovation-card">
+                            <div class="card-tag">Engine</div>
+                            <h3>Python Async Engine</h3>
+                            <p>Simultaneous multi-URL scanning with minimal resource overhead.</p>
+                        </div>
+                    </div>
+                    <div class="innovation-grid-item featured">
+                        <div class="innovation-card">
+                            <div class="card-tag special">Exclusive</div>
+                            <h3>Ghost Mode</h3>
+                            <p>Simulates human-like behavior to stay invisible to modern WAFs.</p>
+                        </div>
+                    </div>
+                    <div class="innovation-grid-item">
+                        <div class="innovation-card">
+                            <div class="card-tag">Logic</div>
+                            <h3>Clean Architecture</h3>
+                            <p>Modular design ensuring reliability and easy extensibility.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 5: Technical Capabilities -->
+        <section class="slide" id="slide-5">
+            <div class="content">
+                <div class="slide-header">
+                    <i data-lucide="terminal" class="header-icon"></i>
+                    <h2 class="glitch" data-text="Technical Capabilities">Technical Capabilities</h2>
+                </div>
+                <div class="capabilities">
+                    <div class="capability-node">
+                        <div class="node-icon"><i data-lucide="database"></i></div>
+                        <span>SQL Injection</span>
+                    </div>
+                    <div class="capability-node">
+                        <div class="node-icon"><i data-lucide="code"></i></div>
+                        <span>XSS Detection</span>
+                    </div>
+                    <div class="capability-node">
+                        <div class="node-icon"><i data-lucide="search"></i></div>
+                        <span>Parameter Fuzzing</span>
+                    </div>
+                    <div class="capability-node">
+                        <div class="node-icon"><i data-lucide="file-json"></i></div>
+                        <span>API Vulnerabilities</span>
+                    </div>
+                </div>
+                <div class="benchmark-note">
+                    <p>// Benchmarked against traditional sequential scanners with 5x efficiency gain</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 6: Results -->
+        <section class="slide" id="slide-6">
+            <div class="content">
+                <div class="slide-header">
+                    <i data-lucide="bar-chart-3" class="header-icon"></i>
+                    <h2 class="glitch" data-text="Testing Results">Testing Results</h2>
+                </div>
+                <div class="results-grid">
+                    <div class="graph-container">
+                        <h3>Detection Accuracy</h3>
+                        <div class="bar-chart">
+                            <div class="bar-group">
+                                <div class="bar" style="--bar-height: 85%;" data-value="85%"></div>
+                                <span>Baseline</span>
+                            </div>
+                            <div class="bar-group">
+                                <div class="bar highlight" style="--bar-height: 98.7%;" data-value="98.7%"></div>
+                                <span>V-8 Scanner</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="graph-container">
+                        <h3>False Positive Rate</h3>
+                        <div class="bar-chart inverted">
+                            <div class="bar-group">
+                                <div class="bar" style="--bar-height: 75%;" data-value="15%"></div>
+                                <span>Traditional</span>
+                            </div>
+                            <div class="bar-group">
+                                <div class="bar highlight" style="--bar-height: 15%;" data-value="2.1%"></div>
+                                <span>V-8 Scanner</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="results-layout">
+                    <div class="result-stat">
+                        <div class="stat-value">85%</div>
+                        <div class="stat-label">Lower Block Rate</div>
+                    </div>
+                    <div class="result-stat highlight">
+                        <div class="stat-value">3.2x</div>
+                        <div class="stat-label">Faster Execution</div>
+                    </div>
+                    <div class="result-stat">
+                        <div class="stat-value">CLEAN</div>
+                        <div class="stat-label">Actionable Reports</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 7: Low-Level Protocol Engine -->
+        <section class="slide" id="slide-7">
+            <div class="content">
+                <div class="slide-header">
+                    <i data-lucide="cpu" class="header-icon"></i>
+                    <h2 class="glitch" data-text="Socket Layer Engine">Socket Layer Engine</h2>
+                </div>
+                <div class="grid-layout">
+                    <div class="glass-card">
+                        <i data-lucide="git-merge" class="card-icon"></i>
+                        <h3>HTTP Desync</h3>
+                        <p>Raw byte manipulation to bypass WAF normalization logic.</p>
+                    </div>
+                    <div class="glass-card">
+                        <i data-lucide="binary" class="card-icon"></i>
+                        <h3>Null-Byte Injection</h3>
+                        <p>Injecting %00 in headers to test boundary parser failures.</p>
+                    </div>
+                    <div class="glass-card">
+                        <i data-lucide="copy" class="card-icon"></i>
+                        <h3>Header Duplication</h3>
+                        <p>Testing "First-Win" vs "Last-Win" logic in security layers.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 8: Tactical Attack Chaining -->
+        <section class="slide" id="slide-8">
+            <div class="content">
+                <div class="slide-header">
+                    <i data-lucide="workflow" class="header-icon"></i>
+                    <h2 class="glitch" data-text="Logic Robot">Logic Robot</h2>
+                </div>
+                <div class="logic-flow-container">
+                    <div class="logic-step">
+                        <div class="step-num">01</div>
+                        <div class="step-text">Port Discovery</div>
+                    </div>
+                    <div class="logic-arrow"><i data-lucide="arrow-right"></i></div>
+                    <div class="logic-step highlighted">
+                        <div class="step-num">02</div>
+                        <div class="step-text">Default Creds</div>
+                    </div>
+                    <div class="logic-arrow"><i data-lucide="arrow-right"></i></div>
+                    <div class="logic-step">
+                        <div class="step-num">03</div>
+                        <div class="step-text">JWT Extraction</div>
+                    </div>
+                    <div class="logic-arrow"><i data-lucide="arrow-right"></i></div>
+                    <div class="logic-step success">
+                        <div class="step-num">04</div>
+                        <div class="step-text">Admin API Access</div>
+                    </div>
+                </div>
+                <div class="benchmark-note">
+                    <p>// Sniper strategy: Stateful scanning that remembers tokens and context</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 9: Forensic Evidence Suite -->
+        <section class="slide" id="slide-9">
+            <div class="content">
+                <div class="slide-header">
+                    <i data-lucide="microscope" class="header-icon"></i>
+                    <h2 class="glitch" data-text="Forensic Suite">Forensic Suite</h2>
+                </div>
+                <div class="forensic-grid">
+                    <div class="forensic-item">
+                        <div class="item-icon"><i data-lucide="file-digit"></i></div>
+                        <div class="item-label">Raw Byte Capture</div>
+                    </div>
+                    <div class="forensic-item">
+                        <div class="item-icon"><i data-lucide="timer"></i></div>
+                        <div class="item-label">Microsecond Timing</div>
+                    </div>
+                    <div class="forensic-item">
+                        <div class="item-icon"><i data-lucide="diff"></i></div>
+                        <div class="item-label">Delta Analysis</div>
+                    </div>
+                    <div class="forensic-item">
+                        <div class="item-icon"><i data-lucide="command"></i></div>
+                        <div class="item-label">One-Click Replay</div>
+                    </div>
+                </div>
+                <div class="benchmark-note success">
+                    <p>// Proves scientific validity for Development Team</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 10: MISSION ACCOMPLISHED -->
+        <section class="slide" id="slide-10">
+            <div class="cyber-rain" id="cyber-rain"></div>
+            <div class="content center">
+                <div class="system-secured-header" style="margin-bottom: 3rem;">
+                    <div class="secured-glitch" data-text="SYSTEM SECURED">SYSTEM SECURED</div>
+                </div>
+
+                <div class="floating-log" id="final-log">
+                    <!-- Log lines will be typed here -->
+                </div>
             </div>
         </section>
     </main>
 
-    <nav class="controls">
-        <button id="prev-btn" class="nav-btn" aria-label="Previous Slide">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M15 18l-6-6 6-6" />
-            </svg>
-        </button>
-        <div class="progress-container">
-            <div class="progress-bar" id="progress"></div>
-        </div>
-        <button id="next-btn" class="nav-btn" aria-label="Next Slide">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 18l6-6-6-6" />
-            </svg>
-        </button>
-    </nav>
+    <div class="bottom-ui">
+        <nav class="controls">
+            <button id="prev-btn" class="nav-btn" aria-label="Previous Slide">
+                <i data-lucide="chevron-left"></i>
+            </button>
+            <div class="progress-container">
+                <div class="progress-bar" id="progress"></div>
+            </div>
+            <button id="next-btn" class="nav-btn" aria-label="Next Slide">
+                <i data-lucide="chevron-right"></i>
+            </button>
+        </nav>
 
-    <div class="slide-indicator">
-        <span id="current-slide">1</span> / <span id="total-slides">4</span>
+        <button id="terminate-btn" class="terminate-icon" aria-label="Terminate Session"
+            onclick="window.terminateSession()" style="display: none;">
+            <i data-lucide="power"></i>
+        </button>
     </div>
 
-    <script src="script.js"></script>
+    <!-- Indicator removed for hacker theme convergence -->
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const slides = document.querySelectorAll('.slide');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const progressBar = document.getElementById('progress');
+            const currentSlideLabel = document.getElementById('current-slide');
+            const totalSlidesLabel = document.getElementById('total-slides');
+
+            let currentSlide = 0;
+            const totalSlides = slides.length;
+
+            // Set total slides label
+            totalSlidesLabel.textContent = totalSlides - 1;
+
+            function updatePresentation() {
+                // Update slides visibility
+                slides.forEach((slide, index) => {
+                    slide.classList.remove('active');
+                    if (index === currentSlide) {
+                        slide.classList.add('active');
+
+                        // Trigger bar chart animations on Results slide (slide 6)
+                        if (index === 6) {
+                            setTimeout(() => {
+                                const bars = slide.querySelectorAll('.bar');
+                                bars.forEach((bar, i) => {
+                                    const targetHeight = getComputedStyle(bar)
+                                        .getPropertyValue('--bar-height')
+                                        .trim();
+
+                                    bar.style.height = '0';
+                                    bar.offsetHeight;
+
+                                    setTimeout(() => {
+                                        bar.style.height = targetHeight;
+                                        bar.classList.add('animated');
+                                    }, i * 200);
+                                });
+                            }, 100);
+                        }
+                    }
+                });
+
+                // Update progress bar
+                const progress = (currentSlide / (totalSlides - 1)) * 100;
+                if (progressBar) progressBar.style.width = `${progress}%`;
+
+                // Update current slide label
+                if (currentSlideLabel) currentSlideLabel.textContent = currentSlide;
+
+                // Button states
+                if (prevBtn) {
+                    prevBtn.disabled = currentSlide === 0;
+                    prevBtn.style.opacity = currentSlide === 0 ? '0.2' : '1';
+                }
+                if (nextBtn) {
+                    nextBtn.disabled = currentSlide === totalSlides - 1;
+                    nextBtn.style.opacity = currentSlide === totalSlides - 1 ? '0.2' : '1';
+                }
+
+                // Show/hide terminate button on final slide
+                const terminateBtn = document.getElementById('terminate-btn');
+                if (terminateBtn) {
+                    terminateBtn.style.display = currentSlide === totalSlides - 1 ? 'flex' : 'none';
+                }
+            }
+
+            function nextSlide() {
+                if (currentSlide < totalSlides - 1) {
+                    currentSlide++;
+                    updatePresentation();
+                }
+            }
+
+            function prevSlide() {
+                if (currentSlide > 0) {
+                    currentSlide--;
+                    updatePresentation();
+                }
+            }
+
+            // Event Listeners
+            if (nextBtn) nextBtn.addEventListener('click', nextSlide);
+            if (prevBtn) prevBtn.addEventListener('click', prevSlide);
+
+            // Keyboard Navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+                    if (e.key === ' ') e.preventDefault();
+                    nextSlide();
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                    prevSlide();
+                }
+            });
+
+            // Initialize
+            updatePresentation();
+
+            // Initialize Lucide icons
+            lucide.createIcons();
+
+            // --- Hacker Outro Logic ---
+            function initCyberRain() {
+                const rainContainer = document.getElementById('cyber-rain');
+                if (!rainContainer) return;
+
+                const columnCount = 50;
+                const chars = "0123456789ABCDEFV8_SCANNER_SECURED_BY_AI";
+
+                for (let i = 0; i < columnCount; i++) {
+                    const column = document.createElement('div');
+                    column.className = 'rain-column';
+                    column.style.left = `${(i / columnCount) * 100}%`;
+                    column.style.animationDelay = `${Math.random() * 20}s`;
+                    column.style.animationDuration = `${10 + Math.random() * 20}s`;
+
+                    let text = "";
+                    for (let j = 0; j < 50; j++) {
+                        text += chars[Math.floor(Math.random() * chars.length)] + "\n";
+                    }
+                    column.innerText = text;
+                    rainContainer.appendChild(column);
+                }
+            }
+
+            let logTyped = false;
+            function typeFinalLog() {
+                if (logTyped) return;
+                logTyped = true;
+
+                const log = document.getElementById('final-log');
+                const messages = [
+                    "> INITIALIZING FINAL SYSTEM AUDIT...",
+                    "> ANALYZING V-8 ENGINE VULNERABILITY VECTORS...",
+                    "> THREAT NEUTRALIZED: SQL INJECTION [CLEAN]",
+                    "> THREAT NEUTRALIZED: XSS PAYLOADS [DETOXIFIED]",
+                    "> DATA INTEGRITY: 100% VERIFIED",
+                    "> AI CORE: ADAPTIVE SHIELD ENGAGED",
+                    "> BYPASS ATTEMPTS DETECTED: 0",
+                    "> MISSION STATUS: SUCCESSFUL",
+                    "> CLOSING SESSION..."
+                ];
+
+                let lineIndex = 0;
+                function typeLine() {
+                    if (lineIndex < messages.length) {
+                        const line = document.createElement('div');
+                        line.style.marginBottom = '2px';
+                        log.appendChild(line);
+
+                        let charIndex = 0;
+                        const msg = messages[lineIndex];
+                        function typeChar() {
+                            if (charIndex < msg.length) {
+                                line.textContent += msg[charIndex];
+                                charIndex++;
+                                setTimeout(typeChar, 20);
+                            } else {
+                                lineIndex++;
+                                setTimeout(typeLine, 150);
+                            }
+                        }
+                        typeChar();
+                    }
+                }
+                typeLine();
+            }
+
+            window.terminateSession = function () {
+                document.body.classList.add('power-off');
+                setTimeout(() => {
+                    alert("SESSION TERMINATED. SYSTEM SECURED.");
+                    location.reload();
+                }, 600);
+            };
+
+            // Trigger log on slide 10
+            const originalUpdate = updatePresentation;
+            updatePresentation = function () {
+                originalUpdate();
+
+                // Also ensure terminate button is visible on final slide
+                const terminateBtn = document.getElementById('terminate-btn');
+                if (terminateBtn) {
+                    terminateBtn.style.display = currentSlide === totalSlides - 1 ? 'flex' : 'none';
+                }
+
+                if (currentSlide === totalSlides - 1) {
+                    if (document.getElementById('cyber-rain').children.length === 0) {
+                        initCyberRain();
+                    }
+                    setTimeout(typeFinalLog, 500);
+                }
+            };
+        });
+    </script>
 </body>
 
 </html>

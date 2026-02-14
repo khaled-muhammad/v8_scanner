@@ -100,7 +100,7 @@ class ScopedCacheProvider(ICacheProvider):
     def __init__(self, scope: str, cache_impl: SmartResponseCache):
         self._scope = scope
         self._cache = cache_impl
-        self._lock = asyncio.Lock()  # Use asyncio.Lock for async compatibility
+        self._lock = threading.Lock()  # Sync lock since get/set/invalidate are sync methods
 
     @property
     def enabled(self) -> bool:

@@ -509,17 +509,63 @@ class SecureOOBServer:
             )
     
     async def _run_https_server(self) -> None:
-        """Run HTTPS server for OOB callbacks."""
+        """Run HTTPS callback server."""
         if not self.ssl_cert_path or not self.ssl_key_path:
-            logger.warning("[HTTPS] SSL cert/key not provided, skipping HTTPS server")
+            logger.warning("[OOB] HTTPS server disabled: no SSL cert/key configured")
             return
-        
-        ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        ssl_context.load_cert_chain(self.ssl_cert_path, self.ssl_key_path)
-        
-        # Reuse HTTP handler logic
-        # ... (similar to HTTP but with SSL)
-        logger.info(f"[HTTPS] Server would start on port {self.https_port}")
+        try:
+            ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ssl_ctx.load_cert_chain(self.ssl_cert_path, self.ssl_key_path)
+
+            server = await asyncio.start_server(
+                self._handle_https_connection,
+                self.bind_ip,
+                self.https_port,
+                ssl=ssl_ctx,
+            )
+            logger.info(f"[OOB] HTTPS server listening on {self.bind_ip}:{self.https_port}")
+            async with server:
+                await server.serve_forever()
+        except FileNotFoundError:
+            logger.error(f"[OOB] SSL cert/key not found: {self.ssl_cert_path}")
+        except Exception as e:
+            logger.error(f"[OOB] HTTPS server error: {e}")
+
+    async def _handle_https_connection(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        """Handle incoming HTTPS connection."""
+        try:
+            data = await asyncio.wait_for(reader.read(4096), timeout=10.0)
+            if data:
+                request_line = data.split(b"\r\n")[0].decode(errors="replace")
+                path = request_line.split(" ")[1] if len(request_line.split(" ")) > 1 else "/"
+
+                # Extract correlation ID from path
+                correlation_id = path.strip("/").split("/")[0] if "/" in path else path.strip("/")
+
+                callback = SecureCallback(
+                    callback_id=secrets.token_hex(8),
+                    correlation_id=correlation_id,
+                    protocol="https",
+                    source_ip=writer.get_extra_info("peername", ("unknown", 0))[0],
+                    timestamp=datetime.now(),
+                    raw_data=data[:1024],
+                    subdomain="",
+                    path=path,
+                )
+                self._handle_callback(callback)
+
+                # Send response
+                response = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"
+                writer.write(response)
+                await writer.drain()
+        except Exception as e:
+            logger.debug(f"[OOB] HTTPS handler error: {e}")
+        finally:
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except Exception:
+                pass
     
     # =========================================================================
     # HELPERS

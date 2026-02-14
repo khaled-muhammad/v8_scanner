@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "v8-scanner": {
+      "command": "python3",
+      "args": [
+        "mcp_server.py",
+        "--api-url",
+        "http://localhost:8888"
+      ],
+      "description": "V-8 Scanner - AI-powered vulnerability scanning with custom engines (SQLi, XSS, SSRF, LFI, RCE, etc.), WAF evasion, and external tool orchestration via MCP.",
+      "timeout": 300,
+      "alwaysAllow": []
+    }
+  }
+}

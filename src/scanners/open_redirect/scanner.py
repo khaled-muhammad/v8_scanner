@@ -30,7 +30,13 @@ class OpenRedirectScanner(BaseScanner):
 
     def __init__(self, config=None, client=None):
         super().__init__(config, client)
-        self.session_manager = None # TODO: Integrate session manager
+        self.session_manager = None
+        if config and (getattr(config, 'auth_header', None) or getattr(config, 'auth_cookie', None)):
+            try:
+                from src.services.session_manager import SessionManager
+                self.session_manager = SessionManager()
+            except ImportError:
+                pass
         self.findings = []
 
     async def scan(self, url, param_list=None):
@@ -58,7 +64,7 @@ class OpenRedirectScanner(BaseScanner):
         json_mode: bool = False,
     ) -> None:
         headers = get_headers(session_manager=self.session_manager, deterministic=True)
-        attempts = max(1, int(getattr(self.settings, "request_retries", 3)))
+        attempts = max(1, int(getattr(self.config, "max_retries", 3)))
         params = {param: payload}
         data: Optional[dict] = None
         json_data: Optional[dict] = None
@@ -141,7 +147,7 @@ class OpenRedirectScanner(BaseScanner):
             json_data = {param: poc}
         elif method == "POST":
             data = {param: poc}
-        attempts = max(1, int(getattr(self.settings, "request_retries", 3)))
+        attempts = max(1, int(getattr(self.config, "max_retries", 3)))
         try:
             request_kwargs = {
                 "headers": headers,

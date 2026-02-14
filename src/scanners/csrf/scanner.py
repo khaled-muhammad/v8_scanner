@@ -13,7 +13,13 @@ logger = logging.getLogger(__name__)
 class CSRFScanner(BaseScanner):
     def __init__(self, config=None, client=None):
         super().__init__(config, client)
-        self.session_manager = None  # TODO: Integrate session manager from config or client
+        self.session_manager = None
+        if config and (getattr(config, 'auth_header', None) or getattr(config, 'auth_cookie', None)):
+            try:
+                from src.services.session_manager import SessionManager
+                self.session_manager = SessionManager()
+            except ImportError:
+                pass
         self.findings = [] # Initialize findings list
 
     async def scan(self, url, param_list=None):
@@ -135,7 +141,7 @@ class CSRFScanner(BaseScanner):
                             # Run PoC for high-confidence findings
                             if confidence_score >= 50:
                                 await self._exploit_poc(url, method, finding)
-                            return self.findings
+                            # Continue checking other methods instead of returning early
             except httpx.RequestError as e:
                 logger.error(f"[CSRF] HTTP request failed for {url}: {e}")
             except Exception as e:

@@ -116,8 +116,8 @@ class Client:
         rate_wait = await self.rate_limiter.acquire()
         
         start = time.time()
-        retries = 0
         last_error = None
+        attempt = 0
         
         for attempt in range(self.config.max_retries + 1):
             try:
@@ -131,19 +131,18 @@ class Client:
                     )
                 
                 await self.rate_limiter.record_response(response.status_code)
-                self._update_stats(True, (time.time()-start)*1000, retries, rate_wait, should_evade)
+                self._update_stats(True, (time.time()-start)*1000, attempt, rate_wait, should_evade)
                 return response
                 
             except (httpx.TimeoutException, httpx.ConnectError) as e:
                 last_error = e
-                retries += 1
                 if attempt < self.config.max_retries:
                     await asyncio.sleep(min(30, 2 ** attempt))
             except Exception as e:
                 last_error = e
                 break
         
-        self._update_stats(False, (time.time()-start)*1000, retries, rate_wait, should_evade)
+        self._update_stats(False, (time.time()-start)*1000, attempt, rate_wait, should_evade)
         return Response.error_response(url, method, str(last_error))
     
     async def _direct_request(
