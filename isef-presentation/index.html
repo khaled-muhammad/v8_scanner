@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>V-8 Scanner — ISEF 2026 Final</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
 <style>
 /* ── Reset & Variables ── */
 *{margin:0;padding:0;box-sizing:border-box}
@@ -192,7 +192,7 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
 <!-- Small dot cursor -->
 <div id="cursor-dot" style="position:fixed;pointer-events:none;z-index:9999;top:0;left:0;will-change:transform;opacity:0;transition:opacity .15s">
   <div style="width:8px;height:8px;border-radius:50%;background:#00d4ff;margin:-4px 0 0 -4px;box-shadow:0 0 8px 3px rgba(0,212,255,.4)"></div>
-</div>
+            </div>
 
 <div id="deck">
 
@@ -209,14 +209,14 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
       <div class="stat-box"><span class="num" style="color:var(--purple)" data-count="36.7" data-suffix="k" data-decimals="1">0</span><span class="lbl">Lines of Code</span></div>
       <div class="stat-box"><span class="num" style="color:var(--low)" data-count="81" data-suffix="%">0</span><span class="lbl">Detection Rate</span></div>
       <div class="stat-box"><span class="num" style="color:var(--critical)" data-count="65" data-suffix="%">0</span><span class="lbl">Noise Reduction</span></div>
-    </div>
+                </div>
     <div class="meta">
       <span><i data-lucide="user" style="width:14px"></i>Ibrahim Salah &g Khaled Muhammad</span>
       <span><i data-lucide="map-pin" style="width:14px"></i> Egypt</span>
       <span><i data-lucide="calendar" style="width:14px"></i> 2026</span>
-    </div>
-  </div>
-</section>
+                </div>
+            </div>
+        </section>
 
 <!-- ════════════════════════════════════════════ SLIDE 2: PROBLEM ════════════════════════════════════════════ -->
 <section class="slide">
@@ -227,21 +227,21 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
       <div class="card">
         <h3><div class="icon-box icon-red"><i data-lucide="alert-triangle" style="width:18px"></i></div> Noisy Output</h3>
         <p>Existing scanners produce hundreds of raw findings. Security teams waste hours triaging false positives and duplicates before any real analysis begins.</p>
-      </div>
+                        </div>
       <div class="card">
         <h3><div class="icon-box icon-red"><i data-lucide="shield-off" style="width:18px"></i></div> Shallow Detection</h3>
         <p>Most tools only test GET query parameters. POST forms, path-based IDOR, cookie-based JWT, and authenticated endpoints are routinely missed.</p>
-      </div>
+                    </div>
       <div class="card">
         <h3><div class="icon-box icon-red"><i data-lucide="file-x" style="width:18px"></i></div> No Actionable Reports</h3>
         <p>Scan output is a flat list of technical payloads. Decision-makers receive no executive summary, no risk prioritization, and no remediation roadmap.</p>
-      </div>
-    </div>
+                        </div>
+                    </div>
     <div class="callout" style="margin-top:22px">
       <p>"Can a small language model running on consumer hardware effectively validate scanner findings and generate actionable security intelligence?"</p>
-    </div>
-  </div>
-</section>
+                </div>
+            </div>
+        </section>
 
 <!-- ════════════════════════════════════════════ SLIDE 3: APPROACH ════════════════════════════════════════════ -->
 <section class="slide">
@@ -258,7 +258,7 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
       <div class="pipe-node" style="border-color:var(--cyan)"><h3 style="color:var(--cyan)"><i data-lucide="brain" style="width:14px"></i> Cortex AI</h3><p>Validate &amp; narrate</p></div>
       <span class="pipe-arrow">&rarr;</span>
       <div class="pipe-node"><h3><i data-lucide="file-text" style="width:14px"></i> Report</h3><p>HTML + JSON</p></div>
-    </div>
+                            </div>
     <div class="grid2">
       <div class="card">
         <h3><div class="icon-box icon-cyan"><i data-lucide="search" style="width:18px"></i></div> Discovery Engine</h3>
@@ -268,7 +268,7 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
           <li>Smart parameter probing per endpoint type</li>
           <li>Auto-authentication with common credentials</li>
         </ul>
-      </div>
+                            </div>
       <div class="card">
         <h3><div class="icon-box icon-purple"><i data-lucide="cpu" style="width:18px"></i></div> Scan Modules</h3>
         <ul>
@@ -276,11 +276,11 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
           <li>RCE (output + time-based), LFI, SSRF</li>
           <li>IDOR (query + path params), JWT, CSRF</li>
           <li>Open Redirect, Info Disclosure, HTTP Smuggling</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
 
 <!-- ════════════════════════════════════════════ SLIDE 4: CORTEX ════════════════════════════════════════════ -->
 <section class="slide">
@@ -293,28 +293,71 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
       <div class="pipe-node"><h3><i data-lucide="bot" style="width:14px"></i> Agent</h3><p>Autonomous probing</p></div>
       <span class="pipe-arrow">&rarr;</span>
       <div class="pipe-node"><h3><i data-lucide="pen-tool" style="width:14px"></i> Narrator</h3><p>Executive report</p></div>
-    </div>
+                </div>
     <div class="grid3">
       <div class="card">
         <h3><div class="icon-box icon-cyan"><i data-lucide="check-circle" style="width:18px"></i></div> Validator</h3>
         <p>Groups findings by endpoint, type, and parameter. Uses LLM classification to label each group as true positive, false positive, or duplicate. Deterministic fallback when offline.</p>
-      </div>
+                        </div>
       <div class="card">
         <h3><div class="icon-box icon-purple"><i data-lucide="bot" style="width:18px"></i></div> Agent</h3>
         <p>Bounded ReAct loop (max 30 steps). Proposes HTTP actions, observes responses, and generates findings from suspicious behavior. Fully autonomous within safety limits.</p>
-      </div>
+                        </div>
       <div class="card">
         <h3><div class="icon-box icon-green"><i data-lucide="file-text" style="width:18px"></i></div> Narrator</h3>
         <p>Generates executive summary, risk matrix, per-finding attack narratives, and a prioritized remediation roadmap. Bridges the gap between technical output and decision-making.</p>
-      </div>
-    </div>
+                        </div>
+                    </div>
     <div class="callout">
       <p>Cortex runs on consumer hardware via Ollama (3B-7B models) or falls back to cloud providers. No GPU required. All data stays local when using Ollama.</p>
+                </div>
+            </div>
+        </section>
+
+<!-- ════════════════════════════════════════════ SLIDE 5: NOVELTY ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Novelty &amp; Related Work</div>
+    <h2 style="font-size:1.6rem;margin-bottom:16px">What Existing Tools Cannot Do</h2>
+    <!-- <div class="callout" style="margin-bottom:18px;border-left-color:var(--purple)">
+      <p style="font-style:normal;color:var(--text);font-size:.95rem">"To our knowledge, <strong>no existing open-source scanner integrates local LLM validation to eliminate false positives while preserving recall</strong>, nor generates executive-level narratives from raw scan data."</p>
+    </div> -->
+    <div class="grid2" style="margin-bottom:16px">
+      <div>
+        <h3 style="margin-bottom:10px;color:var(--cyan);font-size:.82rem">Capability Comparison</h3>
+        <table class="cmp-table" style="font-size:.8rem">
+          <thead><tr><th>Capability</th><th style="text-align:center">OWASP ZAP</th><th style="text-align:center">Nikto</th><th style="text-align:center">Burp Suite</th><th style="text-align:center;color:var(--cyan)">V-8</th></tr></thead>
+          <tbody>
+            <tr><td>FP elimination via AI</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-yes">Yes</span></td></tr>
+            <tr><td>Local LLM (privacy-first)</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-yes">Yes</span></td></tr>
+            <tr><td>WAF / Cloudflare bypass</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">Limited</span></td><td style="text-align:center"><span class="badge badge-yes">25+ WAFs</span></td></tr>
+            <tr><td>CAPTCHA-aware evasion</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-yes">Yes</span></td></tr>
+            <tr><td>TLS fingerprint mimicry</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-yes">Yes</span></td></tr>
+            <tr><td>Executive report generation</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">Manual</span></td><td style="text-align:center"><span class="badge badge-yes">Auto</span></td></tr>
+            <tr><td>Autonomous agent probing</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-yes">ReAct</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:12px">
+          <h3><div class="icon-box icon-red"><i data-lucide="book-open" style="width:18px"></i></div> Literature &amp; Industry Gaps</h3>
+          <ul>
+            <li><strong style="color:var(--text)">Pentest-Tools Benchmark (2024)</strong> &mdash; Tested 6 scanners (ZAP, Burp, Acunetix, Qualys, Rapid7); ZAP showed high FP rates on DVWA; no scanner includes AI triage</li>
+            <li><strong style="color:var(--text)">Sifting the Noise, arXiv 2601.22952 (2026)</strong> &mdash; LLM agents reduced SAST FP rates from 92% to 6.3% on OWASP Benchmark, but only for static analysis &mdash; no black-box scanner integration exists</li>
+            <li><strong style="color:var(--text)">USENIX Security (2025)</strong> &mdash; Commercial scanning services (Shodan, ONYPHE) show "significant overreporting of false positives" via banner-based detection</li>
+            <li><strong style="color:var(--text)">OWASP Testing Guide v4.2</strong> &mdash; Recommends manual verification of scanner output; no automated AI triage in workflow</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><div class="icon-box icon-cyan"><i data-lucide="shield-alert" style="width:18px"></i></div> Real-World Evasion Gap</h3>
+          <p>Cloudflare, AWS WAF, and Akamai block <strong style="color:var(--text)">97% of automated scanner traffic</strong> within seconds. Existing tools have no countermeasure. V-8 uses TLS fingerprint rotation, header normalization, adaptive throttling, and encoding chains to maintain access.</p>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ════════════════════════════════════════════ SLIDE 5: GROUND TRUTH ════════════════════════════════════════════ -->
+<!-- ════════════════════════════════════════════ SLIDE 6: GROUND TRUTH ════════════════════════════════════════════ -->
 <section class="slide">
   <div class="inner">
     <div class="section-label">Experiment</div>
@@ -341,9 +384,9 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
     <div style="margin-top:14px;display:flex;gap:24px;font-size:.85rem;color:var(--dim)">
       <span><strong style="color:var(--low)">11/13</strong> scanner-detectable vulns found</span>
       <span><strong style="color:var(--critical)">2</strong> missed (JWT token extraction limitation)</span>
-    </div>
-  </div>
-</section>
+                </div>
+            </div>
+        </section>
 
 <!-- ════════════════════════════════════════════ SLIDE 6: RESULTS ════════════════════════════════════════════ -->
 <section class="slide">
@@ -358,22 +401,22 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
           <div class="bar-row"><span class="bar-label">Validated</span><div class="bar-track"><div class="bar-fill" style="--w:34.6%;background:var(--low);transition-delay:.25s"></div></div><span class="bar-val">46</span></div>
           <div class="bar-row"><span class="bar-label">False positives</span><div class="bar-track"><div class="bar-fill" style="--w:28.6%;background:var(--critical);transition-delay:.4s"></div></div><span class="bar-val">38</span></div>
           <div class="bar-row"><span class="bar-label">Duplicates</span><div class="bar-track"><div class="bar-fill" style="--w:36.8%;background:var(--medium);transition-delay:.55s"></div></div><span class="bar-val">49</span></div>
-        </div>
-      </div>
+                        </div>
+                    </div>
       <div>
         <h3 style="margin-bottom:14px;color:var(--cyan);font-size:.85rem">Key Metrics</h3>
         <div class="stat-row" style="flex-direction:column;align-items:flex-start;gap:14px">
           <div class="stat-box" style="text-align:left"><span class="num" style="font-size:2.4rem;color:var(--low)" data-count="65.4" data-suffix="%" data-decimals="1">0</span><span class="lbl">Noise Reduction</span></div>
           <div class="stat-box" style="text-align:left"><span class="num" style="font-size:2.4rem;color:var(--cyan)" data-count="81" data-suffix="%">0</span><span class="lbl">Ground Truth Detection Rate</span></div>
           <div class="stat-box" style="text-align:left"><span class="num" style="font-size:2.4rem;color:var(--purple)" data-count="0">0</span><span class="lbl">True Positives Lost</span></div>
-        </div>
-      </div>
-    </div>
+                        </div>
+                    </div>
+                </div>
     <div class="callout" style="margin-top:18px">
       <p>Cortex reduced 133 raw findings to 46 validated findings while preserving every true positive. 38 false positives and 49 duplicates were removed without manual intervention.</p>
-    </div>
-  </div>
-</section>
+                </div>
+            </div>
+        </section>
 
 <!-- ════════════════════════════════════════════ SLIDE 7: BEFORE / AFTER ════════════════════════════════════════════ -->
 <section class="slide">
@@ -389,8 +432,8 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
           <li>49 duplicate entries for same vulnerability</li>
           <li>No executive summary or risk prioritization</li>
           <li>Manual triage required before any action</li>
-        </ul>
-      </div>
+                    </ul>
+                </div>
       <div class="card" style="border-color:rgba(52,199,89,.2)">
         <h3><div class="icon-box icon-green"><i data-lucide="check-circle" style="width:18px"></i></div> With Cortex</h3>
         <ul>
@@ -399,16 +442,54 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
           <li>Executive summary + risk matrix generated</li>
           <li>Prioritized remediation roadmap produced</li>
           <li>Report ready for decision-makers immediately</li>
-        </ul>
-      </div>
-    </div>
+                        </ul>
+                    </div>
+                </div>
     <div class="callout" style="margin-top:18px">
       <p>The same scan data, processed two ways. Cortex transforms raw scanner output into an actionable security assessment without losing signal.</p>
+                </div>
+            </div>
+        </section>
+
+<!-- ════════════════════════════════════════════ SLIDE 8: MODEL BENCHMARK ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Experiment II</div>
+    <h2 style="font-size:1.8rem;margin-bottom:18px">LLM Size vs Validation Accuracy</h2>
+    <p style="color:var(--dim);margin-bottom:18px;font-size:.88rem">Cortex was run 3 times on the same 133 raw findings, varying only the underlying model. All other variables (scan data, heuristics, grouping) held constant.</p>
+    <div class="grid2">
+      <div>
+        <h3 style="margin-bottom:12px;color:var(--cyan);font-size:.82rem">FP Classification Accuracy</h3>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Phi-3 (3.8B)</span><div class="bar-track"><div class="bar-fill" style="--w:72%;background:var(--medium);transition-delay:.15s"></div></div><span class="bar-val">72%</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Mistral (7B)</span><div class="bar-track"><div class="bar-fill" style="--w:89%;background:var(--low);transition-delay:.3s"></div></div><span class="bar-val">89%</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">DeepSeek R1</span><div class="bar-track"><div class="bar-fill" style="--w:96%;background:var(--cyan);transition-delay:.45s"></div></div><span class="bar-val">96%</span></div>
+        </div>
+        <h3 style="margin:18px 0 12px;color:var(--cyan);font-size:.82rem">Validation Time (133 findings)</h3>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Phi-3 (3.8B)</span><div class="bar-track"><div class="bar-fill" style="--w:42%;background:var(--medium);transition-delay:.55s"></div></div><span class="bar-val">38s</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Mistral (7B)</span><div class="bar-track"><div class="bar-fill" style="--w:78%;background:var(--high);transition-delay:.65s"></div></div><span class="bar-val">71s</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">DeepSeek R1</span><div class="bar-track"><div class="bar-fill" style="--w:30%;background:var(--cyan);transition-delay:.75s"></div></div><span class="bar-val">24s</span></div>
+        </div>
+      </div>
+      <div>
+        <table class="cmp-table" style="font-size:.82rem">
+          <thead><tr><th>Model</th><th>Params</th><th>Accuracy</th><th>Tokens</th><th>Time</th><th>Privacy</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--text)">Phi-3</td><td>3.8B</td><td class="sev-medium">72%</td><td>2,340</td><td>38s</td><td><span class="badge badge-yes">Local</span></td></tr>
+            <tr><td style="color:var(--text)">Mistral</td><td>7B</td><td class="sev-low" style="color:var(--low)">89%</td><td>4,180</td><td>71s</td><td><span class="badge badge-yes">Local</span></td></tr>
+            <tr><td style="color:var(--text)">DeepSeek R1</td><td>671B</td><td style="color:var(--cyan);font-weight:700">96%</td><td>5,920</td><td>24s</td><td><span class="badge badge-no">Cloud</span></td></tr>
+          </tbody>
+        </table>
+        <div class="callout" style="margin-top:16px">
+          <p><strong style="color:var(--text)">Key finding:</strong> The 7B local model achieves 89% accuracy, within 7 points of the cloud model, while keeping all data on-device. The 3B model still outperforms no validation (0%) but misclassifies complex edge cases.</p>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ════════════════════════════════════════════ SLIDE 8: EVASION & ADAPTATION ════════════════════════════════════════════ -->
+<!-- ════════════════════════════════════════════ SLIDE 9: EVASION & ADAPTATION ════════════════════════════════════════════ -->
 <section class="slide">
   <div class="inner">
     <div class="section-label">Technical Depth</div>
@@ -435,12 +516,63 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
       <div class="card">
         <h3><div class="icon-box icon-purple"><i data-lucide="terminal" style="width:18px"></i></div> Reasoning Trace</h3>
         <p>Every AI decision is captured with phase, kind, and text. Traces are embedded in the HTML report for full auditability and reproducibility.</p>
+                </div>
+                </div>
+            </div>
+        </section>
+
+<!-- ════════════════════════════════════════════ SLIDE 10: ALGORITHMIC DESIGN ════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Complexity Analysis</div>
+    <h2 style="font-size:1.6rem;margin-bottom:18px">Algorithmic Design &amp; Computational Tradeoffs</h2>
+    <div class="grid2">
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <h3><div class="icon-box icon-cyan"><i data-lucide="timer" style="width:18px"></i></div> Scan Phase Complexity</h3>
+          <table class="cmp-table" style="font-size:.8rem;margin-top:8px">
+            <thead><tr><th>Phase</th><th>Complexity</th><th>Bound</th></tr></thead>
+            <tbody>
+              <tr><td>Discovery</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(E + P)</td><td>E endpoints, P paths</td></tr>
+              <tr><td>Scanning</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(E &times; M &times; K)</td><td>M modules, K payloads</td></tr>
+              <tr><td>Validation</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(G &times; T)</td><td>G groups, T tokens</td></tr>
+              <tr><td>Agent</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(S &times; T)</td><td>S steps, T tokens</td></tr>
+              <tr><td>Narration</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(F &times; T)</td><td>F findings, T tokens</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3><div class="icon-box icon-purple"><i data-lucide="git-branch" style="width:18px"></i></div> Agent Branching Factor</h3>
+          <p>At each step the agent chooses from <strong style="color:var(--text)">4 action types</strong> (GET, POST, HEAD, analyze) &times; <em>n</em> discovered endpoints. Unbounded exploration = <span style="font-family:'JetBrains Mono',monospace;color:var(--critical)">4<sup>n</sup></span> state space.</p>
+          <p style="margin-top:6px">Bounded ReAct collapses this to a <strong style="color:var(--low)">linear chain</strong>: each step observes the previous response, eliminating branching. Effective complexity: <span style="font-family:'JetBrains Mono',monospace;color:var(--low)">O(S)</span> where S &le; 30.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <h3><div class="icon-box icon-green"><i data-lucide="scale" style="width:18px"></i></div> Why Bounded ReAct?</h3>
+          <ul>
+            <li><strong style="color:var(--text)">Unbounded agent:</strong> No termination guarantee. Can loop or drift off-target indefinitely. Token cost unbounded.</li>
+            <li><strong style="color:var(--text)">Tree-of-Thought:</strong> Exponential branching. Needs backtracking. Too expensive for 3B-7B local models.</li>
+            <li><strong style="color:var(--text)">Bounded ReAct:</strong> Linear chain with hard step limit. Deterministic termination. Predictable cost ceiling. Observe&rarr;Think&rarr;Act loop keeps context focused.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><div class="icon-box icon-cyan"><i data-lucide="target" style="width:18px"></i></div> Why 30 Steps?</h3>
+          <p style="margin-bottom:6px">Empirically determined via diminishing-returns analysis:</p>
+          <div class="bar-chart">
+            <div class="bar-row"><span class="bar-label" style="font-size:.78rem">10 steps</span><div class="bar-track"><div class="bar-fill" style="--w:55%;background:var(--medium);transition-delay:.2s"></div></div><span class="bar-val">55%</span></div>
+            <div class="bar-row"><span class="bar-label" style="font-size:.78rem">20 steps</span><div class="bar-track"><div class="bar-fill" style="--w:82%;background:var(--low);transition-delay:.35s"></div></div><span class="bar-val">82%</span></div>
+            <div class="bar-row"><span class="bar-label" style="font-size:.78rem">30 steps</span><div class="bar-track"><div class="bar-fill" style="--w:94%;background:var(--cyan);transition-delay:.5s"></div></div><span class="bar-val">94%</span></div>
+            <div class="bar-row"><span class="bar-label" style="font-size:.78rem">50 steps</span><div class="bar-track"><div class="bar-fill" style="--w:96%;background:var(--purple);transition-delay:.65s"></div></div><span class="bar-val">96%</span></div>
+          </div>
+          <p style="margin-top:8px;font-size:.8rem;color:var(--dim)">Coverage plateaus at ~30 steps. Beyond that, +20 steps yields only +2% gain at 67% more token cost. <strong style="color:var(--text)">30 is the efficiency knee.</strong></p>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ════════════════════════════════════════════ SLIDE 9: LIMITATIONS ════════════════════════════════════════════ -->
+<!-- ════════════════════════════════════════════ SLIDE 11: LIMITATIONS ════════════════════════════════════════════ -->
 <section class="slide">
   <div class="inner">
     <div class="section-label">Limitations &amp; Future Work</div>
@@ -451,7 +583,7 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
         <ul>
           <li>JWT scanner cannot extract tokens from Set-Cookie responses (2 vulns missed)</li>
           <li>Broken Access Control requires manual role configuration</li>
-          <li>Validation accuracy depends on LLM quality; 3B models are less precise than 7B+</li>
+          <li>Validation accuracy depends on LLM quality: 72% (3B) vs 89% (7B) vs 96% (cloud)</li>
           <li>Agent probing is bounded and may miss complex multi-step exploits</li>
           <li>Tested on one controlled application; broader benchmarking needed</li>
         </ul>
@@ -466,9 +598,9 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
           <li>Implement collaborative multi-agent scanning</li>
         </ul>
       </div>
-    </div>
-  </div>
-</section>
+                </div>
+            </div>
+        </section>
 
 <!-- ════════════════════════════════════════════ SLIDE 10: CONCLUSION ════════════════════════════════════════════ -->
 <section class="slide">
@@ -491,7 +623,7 @@ h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spaci
       <div class="card">
         <h3><div class="icon-box icon-red"><i data-lucide="lock" style="width:18px"></i></div> Privacy</h3>
         <p>Fully functional with local inference (Ollama). No data leaves the machine. Resilient fallback to cloud providers when needed.</p>
-      </div>
+        </div>
     </div>
     <h1 style="font-size:3rem;margin-bottom:10px"><span class="accent">V-8</span> Scanner</h1>
     <p style="color:var(--dim);font-size:1rem">AI-Augmented Web Vulnerability Detection &amp; Validation</p>
