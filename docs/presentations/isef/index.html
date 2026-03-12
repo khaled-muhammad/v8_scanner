@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V-8 Scanner — ISEF 2026 Final</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/face_mesh.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3/camera_utils.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#06081a;--surface:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);--text:#f0f0f0;--dim:rgba(255,255,255,0.55);--cyan:#00d4ff;--purple:#9d50bb;--critical:#ff2d55;--high:#ff9500;--medium:#ffcc00;--low:#34c759;--info:#007aff;--radius:14px}
+html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);cursor:none}
+a,button,[role="button"]{cursor:none}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 20% 0%,rgba(0,212,255,.08),transparent 50%),radial-gradient(ellipse at 80% 100%,rgba(157,80,187,.08),transparent 50%),var(--bg)}
+canvas#particles{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#deck{position:relative;width:100%;height:100%}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:60px 48px 80px;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s ease;transform:translateY(18px)}
+.slide.active{opacity:1;pointer-events:auto;transform:translateY(0)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:12px 28px;background:rgba(6,8,26,.85);backdrop-filter:blur(12px);border-top:1px solid var(--border)}
+nav button{background:none;border:1px solid var(--border);color:var(--dim);width:38px;height:38px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+nav button:hover{border-color:var(--cyan);color:var(--cyan)}
+.progress-wrap{flex:1;margin:0 20px;display:flex;align-items:center;gap:10px}
+.progress-bar{flex:1;height:3px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--purple));transition:width .35s ease;border-radius:99px}
+.slide-num{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--dim);min-width:48px;text-align:center}
+h1{font-family:'Orbitron',sans-serif;font-weight:900;line-height:1.1}
+h2{font-family:'Orbitron',sans-serif;font-weight:700}
+h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.5px}
+@keyframes gradient-shift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.accent{background:linear-gradient(135deg,var(--cyan),var(--purple),var(--cyan));background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradient-shift 4s ease infinite}
+.center{text-align:center}.inner{max-width:1100px;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.gap-sm{gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;transition:border-color .3s,box-shadow .3s,transform .3s}
+.card:hover{border-color:rgba(0,212,255,.3);box-shadow:0 0 20px rgba(0,212,255,.06),inset 0 0 20px rgba(0,212,255,.02);transform:translateY(-2px)}
+.card h3{margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.card p,.card li{color:var(--dim);font-size:.88rem;line-height:1.55}
+.card ul,.card ol{margin-left:16px}
+.icon-box{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.icon-cyan{background:rgba(0,212,255,.12);color:var(--cyan)}
+.icon-purple{background:rgba(157,80,187,.12);color:var(--purple)}
+.icon-red{background:rgba(255,45,85,.12);color:var(--critical)}
+.icon-green{background:rgba(52,199,89,.12);color:var(--low)}
+.title-content{display:flex;flex-direction:column;align-items:center;gap:14px}
+.title-content h1{font-size:4.2rem}
+.title-content .sub{font-size:1.15rem;color:var(--dim);letter-spacing:3px;text-transform:uppercase}
+.title-content .meta{font-size:.9rem;color:var(--dim);margin-top:10px;display:flex;gap:24px}
+.title-content .meta span{display:flex;align-items:center;gap:6px}
+.stat-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.stat-box{text-align:center;min-width:110px}
+.stat-box .num{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;display:block}
+.stat-box .lbl{font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+.bar-chart{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:grid;grid-template-columns:100px 1fr 50px;gap:10px;align-items:center;font-size:.85rem}
+.bar-label{color:var(--dim);text-align:right}
+.bar-track{height:14px;background:var(--surface);border:1px solid var(--border);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;width:0 !important;transition:width 1.2s cubic-bezier(.22,1,.36,1)}
+.slide.active .bar-fill{width:var(--w) !important}
+.bar-val{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--text)}
+.pipeline{display:flex;align-items:center;gap:0;justify-content:center;flex-wrap:wrap}
+.pipe-node{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;text-align:center;min-width:120px}
+.pipe-node h3{font-size:.78rem;margin-bottom:4px}
+.pipe-node p{font-size:.72rem;color:var(--dim)}
+@keyframes pulse-arrow{0%,100%{opacity:.4;transform:translateX(0)}50%{opacity:1;transform:translateX(3px)}}
+.pipe-arrow{color:var(--cyan);font-size:1.2rem;margin:0 4px;flex-shrink:0;animation:pulse-arrow 2s ease infinite}
+.slide.active .pipe-arrow:nth-child(2){animation-delay:0s}
+.slide.active .pipe-arrow:nth-child(4){animation-delay:.3s}
+.slide.active .pipe-arrow:nth-child(6){animation-delay:.6s}
+.slide.active .pipe-arrow:nth-child(8){animation-delay:.9s}
+.cmp-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.cmp-table th{text-align:left;padding:10px 12px;border-bottom:2px solid var(--border);color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:.75rem;text-transform:uppercase;letter-spacing:1px}
+.cmp-table td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--dim)}
+.cmp-table tr:hover td{color:var(--text)}
+.cmp-table tbody tr{opacity:0;transform:translateX(-10px);transition:opacity .35s ease,transform .35s ease}
+.slide.active .cmp-table tbody tr{opacity:1;transform:translateX(0)}
+.slide.active .cmp-table tbody tr:nth-child(1){transition-delay:.05s}
+.slide.active .cmp-table tbody tr:nth-child(2){transition-delay:.08s}
+.slide.active .cmp-table tbody tr:nth-child(3){transition-delay:.11s}
+.slide.active .cmp-table tbody tr:nth-child(4){transition-delay:.14s}
+.slide.active .cmp-table tbody tr:nth-child(5){transition-delay:.17s}
+.slide.active .cmp-table tbody tr:nth-child(6){transition-delay:.20s}
+.slide.active .cmp-table tbody tr:nth-child(7){transition-delay:.23s}
+.slide.active .cmp-table tbody tr:nth-child(8){transition-delay:.26s}
+.slide.active .cmp-table tbody tr:nth-child(9){transition-delay:.29s}
+.slide.active .cmp-table tbody tr:nth-child(10){transition-delay:.32s}
+.slide.active .cmp-table tbody tr:nth-child(11){transition-delay:.35s}
+.slide.active .cmp-table tbody tr:nth-child(12){transition-delay:.38s}
+.slide.active .cmp-table tbody tr:nth-child(13){transition-delay:.41s}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.7rem;font-weight:700;text-transform:uppercase}
+.badge-yes{background:rgba(52,199,89,.15);color:var(--low);border:1px solid rgba(52,199,89,.3)}
+.badge-no{background:rgba(255,45,85,.12);color:var(--critical);border:1px solid rgba(255,45,85,.25)}
+.callout{border-left:3px solid var(--cyan);padding:14px 20px;background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;margin:16px 0}
+.callout p{color:var(--dim);font-size:.9rem;font-style:italic}
+.section-label{font-family:'Orbitron',sans-serif;font-size:.7rem;color:var(--cyan);text-transform:uppercase;letter-spacing:3px;margin-bottom:8px}
+.card,.pipe-node,.bar-row,.callout,.cmp-table{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .5s ease,border-color .2s}
+.slide.active .card,.slide.active .pipe-node,.slide.active .bar-row,.slide.active .callout,.slide.active .cmp-table{opacity:1;transform:translateY(0)}
+.slide.active .card:nth-child(1){transition-delay:.05s}
+.slide.active .card:nth-child(2){transition-delay:.12s}
+.slide.active .card:nth-child(3){transition-delay:.19s}
+.slide.active .card:nth-child(4){transition-delay:.26s}
+.slide.active .pipe-node:nth-child(1){transition-delay:.05s}
+.slide.active .pipe-node:nth-child(3){transition-delay:.12s}
+.slide.active .pipe-node:nth-child(5){transition-delay:.19s}
+.slide.active .pipe-node:nth-child(7){transition-delay:.26s}
+.slide.active .pipe-node:nth-child(9){transition-delay:.33s}
+.slide.active .bar-row:nth-child(1){transition-delay:.1s}
+.slide.active .bar-row:nth-child(2){transition-delay:.2s}
+.slide.active .bar-row:nth-child(3){transition-delay:.3s}
+.slide.active .bar-row:nth-child(4){transition-delay:.4s}
+.slide.active .callout{transition-delay:.25s}
+.slide.active .cmp-table{transition-delay:.1s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes glow-rotate{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.glow-ring{position:absolute;width:420px;height:420px;border-radius:50%;background:conic-gradient(from 0deg,transparent,var(--cyan),transparent,var(--purple),transparent);opacity:.08;filter:blur(60px);animation:glow-rotate 12s linear infinite;pointer-events:none;z-index:-1}
+.sev-critical{color:var(--critical);font-weight:600}
+.sev-high{color:var(--high);font-weight:600}
+.sev-medium{color:var(--medium);font-weight:600}
+.sev-low{color:var(--low);font-weight:600}
+/* ── Gesture UI ── */
+#gesture-indicator{position:fixed;top:16px;right:16px;z-index:200;display:flex;align-items:center;gap:8px;
+  padding:6px 14px;border-radius:99px;background:rgba(6,8,26,.8);border:1px solid var(--border);
+  font-size:.72rem;color:var(--dim);backdrop-filter:blur(8px);transition:opacity .3s,border-color .3s;cursor:none}
+#gesture-indicator.active{border-color:var(--cyan);color:var(--cyan)}
+#gesture-indicator .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);transition:background .3s}
+#gesture-indicator.active .dot{background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+#gesture-arrow{position:fixed;top:50%;z-index:199;font-size:3rem;font-weight:900;pointer-events:none;
+  opacity:0;transition:opacity .25s;font-family:'Orbitron',sans-serif;color:var(--cyan);
+  text-shadow:0 0 20px rgba(0,212,255,.4)}
+#gesture-arrow.left{left:40px}
+#gesture-arrow.right{right:40px}
+#gesture-arrow.show{opacity:1}
+video#gestureVideo{position:fixed;bottom:0;right:0;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1}
+#gesture-toggle{position:fixed;top:16px;right:16px;z-index:201;background:rgba(6,8,26,.8);border:1px solid var(--border);
+  color:var(--dim);padding:6px 14px;border-radius:99px;font-size:.72rem;font-family:'Inter',sans-serif;
+  cursor:none;display:flex;align-items:center;gap:6px;backdrop-filter:blur(8px);transition:border-color .3s,color .3s}
+#gesture-toggle:hover,#gesture-toggle.on{border-color:var(--cyan);color:var(--cyan)}
+#eye-toggle{position:fixed;top:16px;right:130px;z-index:201;background:rgba(6,8,26,.8);border:1px solid var(--border);
+  color:var(--dim);padding:6px 14px;border-radius:99px;font-size:.72rem;font-family:'Inter',sans-serif;
+  cursor:none;display:flex;align-items:center;gap:6px;backdrop-filter:blur(8px);transition:border-color .3s,color .3s}
+#eye-toggle:hover,#eye-toggle.on{border-color:#a855f7;color:#a855f7}
+@media(max-width:900px){.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.title-content h1{font-size:2.6rem}.slide{padding:40px 20px 80px}.pipeline{flex-direction:column}.pipe-arrow{transform:rotate(90deg)}.glow-ring{width:250px;height:250px}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<canvas id="particles"></canvas>
+<div id="spotlight" style="position:fixed;pointer-events:none;z-index:9998;border-radius:8px;background:rgba(0,212,255,.06);border:1.5px solid rgba(0,212,255,.25);box-shadow:0 0 16px 2px rgba(0,212,255,.1);transition:top .18s ease,left .18s ease,width .18s ease,height .18s ease,opacity .18s ease;opacity:0;will-change:top,left,width,height"></div>
+<div id="cursor-dot" style="position:fixed;pointer-events:none;z-index:9999;top:0;left:0;will-change:transform;opacity:0;transition:opacity .15s">
+  <div style="width:8px;height:8px;border-radius:50%;background:#00d4ff;margin:-4px 0 0 -4px;box-shadow:0 0 8px 3px rgba(0,212,255,.4)"></div>
+</div>
+
+<button id="gesture-toggle" onclick="toggleGestures()"><i data-lucide="hand" style="width:14px"></i> Gestures</button>
+<button id="eye-toggle" onclick="toggleEyeTracking()"><i data-lucide="eye" style="width:14px"></i> Eye Track</button>
+<div id="gesture-indicator" style="display:none"><div class="dot"></div><span id="gesture-status">Tracking</span></div>
+<div id="gesture-arrow" class="right"></div>
+<video id="gestureVideo" autoplay playsinline></video>
+
+<div id="deck">
+
+<!-- ═══ 1. TITLE ═══ -->
+<section class="slide active">
+  <div class="inner title-content center" style="position:relative">
+    <div class="glow-ring"></div>
+    <img src="v-8 logo.png" alt="V-8 Scanner Logo" style="width:120px;height:120px;border-radius:20px;margin-bottom:6px;filter:drop-shadow(0 0 24px rgba(0,212,255,.25));animation:float 3s ease-in-out infinite">
+    <div class="section-label">ISEF 2026 &mdash; Computer Science</div>
+    <h1><span class="accent">V-8</span> Scanner</h1>
+    <p class="sub">AI-Augmented Web Vulnerability Detection &amp; Validation</p>
+    <div class="stat-row" style="margin-top:28px">
+      <div class="stat-box"><span class="num" style="color:var(--cyan)" data-count="12">0</span><span class="lbl">Scanner Modules</span></div>
+      <div class="stat-box"><span class="num" style="color:var(--purple)" data-count="36.7" data-suffix="k" data-decimals="1">0</span><span class="lbl">Lines of Code</span></div>
+      <div class="stat-box"><span class="num" style="color:var(--low)" data-count="81" data-suffix="%">0</span><span class="lbl">Detection Rate</span></div>
+      <div class="stat-box"><span class="num" style="color:var(--critical)" data-count="65" data-suffix="%">0</span><span class="lbl">Noise Reduction</span></div>
+    </div>
+    <div class="meta">
+      <span><i data-lucide="user" style="width:14px"></i>Ibrahim Salah &amp; Khaled Muhammad</span>
+      <span><i data-lucide="map-pin" style="width:14px"></i> Egypt</span>
+      <span><i data-lucide="calendar" style="width:14px"></i> 2026</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 2. PROBLEM ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Motivation</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">The Problem</h2>
+    <div class="grid3">
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="alert-triangle" style="width:18px"></i></div> Noisy Output</h3>
+        <p>Existing scanners produce hundreds of raw findings. Security teams waste hours triaging false positives and duplicates before any real analysis begins.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="shield-off" style="width:18px"></i></div> Shallow Detection</h3>
+        <p>Most tools only test GET query parameters. POST forms, path-based IDOR, cookie-based JWT, and authenticated endpoints are routinely missed.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="file-x" style="width:18px"></i></div> No Actionable Reports</h3>
+        <p>Scan output is a flat list of technical payloads. Decision-makers receive no executive summary, no risk prioritization, and no remediation roadmap.</p>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:22px">
+      <p>"Can a small language model running on consumer hardware effectively validate scanner findings and generate actionable security intelligence?"</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 3. NOVELTY & RELATED WORK ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Novelty &amp; Related Work</div>
+    <h2 style="font-size:1.6rem;margin-bottom:16px">What Existing Tools Cannot Do</h2>
+    <div class="grid2" style="margin-bottom:16px">
+      <div>
+        <h3 style="margin-bottom:10px;color:var(--cyan);font-size:.82rem">Capability Comparison</h3>
+        <table class="cmp-table" style="font-size:.8rem">
+          <thead><tr><th>Capability</th><th style="text-align:center">ZAP</th><th style="text-align:center">Nikto</th><th style="text-align:center">Burp</th><th style="text-align:center;color:var(--cyan)">V-8</th></tr></thead>
+          <tbody>
+            <tr><td>FP elimination via AI</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-yes">Yes</span></td></tr>
+            <tr><td>Local LLM (privacy-first)</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-yes">Yes</span></td></tr>
+            <tr><td>WAF / Cloudflare bypass</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">Ltd</span></td><td style="text-align:center"><span class="badge badge-yes">25+</span></td></tr>
+            <tr><td>TLS fingerprint mimicry</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-yes">Yes</span></td></tr>
+            <tr><td>Executive report gen.</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">Manual</span></td><td style="text-align:center"><span class="badge badge-yes">Auto</span></td></tr>
+            <tr><td>Autonomous agent</td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-no">No</span></td><td style="text-align:center"><span class="badge badge-yes">ReAct</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:12px">
+          <h3><div class="icon-box icon-red"><i data-lucide="book-open" style="width:18px"></i></div> Literature &amp; Industry Gaps</h3>
+          <ul>
+            <li><strong style="color:var(--text)">Pentest-Tools Benchmark (2024)</strong> &mdash; 6 scanners tested; ZAP showed high FP rates; none include AI triage</li>
+            <li><strong style="color:var(--text)">arXiv 2601.22952 (2026)</strong> &mdash; LLM agents cut SAST FPs from 92% to 6.3%, but only for static analysis &mdash; no black-box integration</li>
+            <li><strong style="color:var(--text)">USENIX Security (2025)</strong> &mdash; Shodan/ONYPHE show "significant overreporting" via banner-based detection</li>
+            <li><strong style="color:var(--text)">OWASP Testing Guide v4.2</strong> &mdash; Recommends manual verification; no automated AI triage</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><div class="icon-box icon-cyan"><i data-lucide="shield-alert" style="width:18px"></i></div> Real-World Evasion Gap</h3>
+          <p>Cloudflare, AWS WAF, and Akamai block <strong style="color:var(--text)">97% of automated scanner traffic</strong> within seconds. No existing open-source scanner has countermeasures.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 4. SYSTEM ARCHITECTURE ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Approach</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">System Architecture</h2>
+    <div class="pipeline" style="margin-bottom:22px">
+      <div class="pipe-node"><h3><i data-lucide="radar" style="width:14px"></i> Discover</h3><p>4-phase recon</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="scan" style="width:14px"></i> Scan</h3><p>12 modules</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="layers" style="width:14px"></i> Enrich</h3><p>CVSS, PoC, chains</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node" style="border-color:var(--cyan)"><h3 style="color:var(--cyan)"><i data-lucide="brain" style="width:14px"></i> Cortex AI</h3><p>Validate &amp; narrate</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="file-text" style="width:14px"></i> Report</h3><p>HTML + JSON</p></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="search" style="width:18px"></i></div> Discovery Engine</h3>
+        <ul>
+          <li>Recursive HTML spidering + form extraction</li>
+          <li>Path brute-forcing (100+ common endpoints)</li>
+          <li>Smart parameter probing per endpoint type</li>
+          <li>Auto-authentication with common credentials</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="cpu" style="width:18px"></i></div> Scan Modules</h3>
+        <ul>
+          <li>SQLi (error, blind, UNION), XSS (reflected, DOM)</li>
+          <li>RCE (output + time-based), LFI, SSRF</li>
+          <li>IDOR (query + path params), JWT, CSRF</li>
+          <li>Open Redirect, Info Disclosure, HTTP Smuggling</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 5. V-8 CORTEX ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Key Innovation</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">V-8 Cortex: AI Validation Layer</h2>
+    <div class="pipeline" style="margin-bottom:22px">
+      <div class="pipe-node"><h3><i data-lucide="filter" style="width:14px"></i> Validator</h3><p>Group, classify TP/FP</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="bot" style="width:14px"></i> Agent</h3><p>Autonomous probing</p></div>
+      <span class="pipe-arrow">&rarr;</span>
+      <div class="pipe-node"><h3><i data-lucide="pen-tool" style="width:14px"></i> Narrator</h3><p>Executive report</p></div>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="check-circle" style="width:18px"></i></div> Validator</h3>
+        <p>Groups findings by endpoint, type, and parameter. LLM classifies each group as true positive, false positive, or duplicate. Deterministic fallback when offline.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="bot" style="width:18px"></i></div> Agent</h3>
+        <p>Autonomous probing agent. Proposes HTTP actions, observes responses, reasons about behavior, and generates new findings from suspicious patterns. Safety-bounded.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-green"><i data-lucide="file-text" style="width:18px"></i></div> Narrator</h3>
+        <p>Converts validated findings into decision-ready output: severity-ranked summaries, risk matrices, per-finding attack stories, and step-by-step fix plans.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <p>Runs on consumer hardware via Ollama (3B-7B models) with automatic failover to cloud providers. No GPU required. All data stays local when using Ollama.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 6. EVASION & TECHNICAL DEPTH ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Technical Depth</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">Evasion, Adaptation &amp; Enrichment</h2>
+    <div class="grid3">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="ghost" style="width:18px"></i></div> WAF Evasion</h3>
+        <p>25+ WAF profiles. Polyglot payloads, encoding chains (URL, Unicode, Base64, double-encoding), and TLS fingerprint mimicry (Chrome, Firefox, Safari).</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="activity" style="width:18px"></i></div> Adaptive Engine</h3>
+        <p>Real-time response analysis. Auto-throttles on rate-limiting, escalates evasion on WAF blocks, shifts techniques when detection patterns change.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-green"><i data-lucide="shield" style="width:18px"></i></div> Enrichment</h3>
+        <p>CVSS 3.1 auto-scoring, CWE/OWASP mapping, PoC generation (curl commands), evidence capture, and 10 exploitation chain rules.</p>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="globe" style="width:18px"></i></div> Multi-Provider AI Router</h3>
+        <p>Health-checked provider rotation with latency tracking. If one provider fails or times out, the router transparently retries on the next. Supports streaming for real-time reasoning display.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="terminal" style="width:18px"></i></div> Reasoning Trace</h3>
+        <p>Every AI decision captured with phase, kind, and text. Traces are embedded in the HTML report for full auditability and reproducibility.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 7. ALGORITHMIC DESIGN ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Complexity Analysis</div>
+    <h2 style="font-size:1.6rem;margin-bottom:18px">Algorithmic Design &amp; Computational Tradeoffs</h2>
+    <div class="grid2">
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <h3><div class="icon-box icon-cyan"><i data-lucide="timer" style="width:18px"></i></div> Scan Phase Complexity</h3>
+          <table class="cmp-table" style="font-size:.8rem;margin-top:8px">
+            <thead><tr><th>Phase</th><th>Complexity</th><th>Bound</th></tr></thead>
+            <tbody>
+              <tr><td>Discovery</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(E + P)</td><td>E endpoints, P paths</td></tr>
+              <tr><td>Scanning</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(E &times; M &times; K)</td><td>M modules, K payloads</td></tr>
+              <tr><td>Validation</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(G &times; T)</td><td>G groups, T tokens</td></tr>
+              <tr><td>Agent</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(S &times; T)</td><td>S steps, T tokens</td></tr>
+              <tr><td>Narration</td><td style="font-family:'JetBrains Mono',monospace;color:var(--cyan)">O(F &times; T)</td><td>F findings, T tokens</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3><div class="icon-box icon-purple"><i data-lucide="git-branch" style="width:18px"></i></div> Agent Branching Factor</h3>
+          <p>At each step: <strong style="color:var(--text)">4 action types</strong> &times; <em>n</em> endpoints. Unbounded = <span style="font-family:'JetBrains Mono',monospace;color:var(--critical)">4<sup>n</sup></span> state space.</p>
+          <p style="margin-top:6px">Bounded ReAct collapses to <strong style="color:var(--low)">linear chain</strong>: <span style="font-family:'JetBrains Mono',monospace;color:var(--low)">O(S)</span> where S &le; 30.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <h3><div class="icon-box icon-green"><i data-lucide="scale" style="width:18px"></i></div> Why Bounded ReAct?</h3>
+          <ul>
+            <li><strong style="color:var(--text)">Unbounded:</strong> No termination guarantee. Token cost unbounded.</li>
+            <li><strong style="color:var(--text)">Tree-of-Thought:</strong> Exponential branching. Too expensive for local 3B-7B models.</li>
+            <li><strong style="color:var(--text)">Bounded ReAct:</strong> Linear chain, hard step limit, deterministic termination, predictable cost.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><div class="icon-box icon-cyan"><i data-lucide="target" style="width:18px"></i></div> Why 30 Steps?</h3>
+          <p style="margin-bottom:6px">Diminishing-returns analysis:</p>
+          <div class="bar-chart">
+            <div class="bar-row"><span class="bar-label" style="font-size:.78rem">10 steps</span><div class="bar-track"><div class="bar-fill" style="--w:55%;background:var(--medium);transition-delay:.2s"></div></div><span class="bar-val">55%</span></div>
+            <div class="bar-row"><span class="bar-label" style="font-size:.78rem">20 steps</span><div class="bar-track"><div class="bar-fill" style="--w:82%;background:var(--low);transition-delay:.35s"></div></div><span class="bar-val">82%</span></div>
+            <div class="bar-row"><span class="bar-label" style="font-size:.78rem">30 steps</span><div class="bar-track"><div class="bar-fill" style="--w:94%;background:var(--cyan);transition-delay:.5s"></div></div><span class="bar-val">94%</span></div>
+            <div class="bar-row"><span class="bar-label" style="font-size:.78rem">50 steps</span><div class="bar-track"><div class="bar-fill" style="--w:96%;background:var(--purple);transition-delay:.65s"></div></div><span class="bar-val">96%</span></div>
+          </div>
+          <p style="margin-top:8px;font-size:.8rem;color:var(--dim)">+20 steps past 30 yields only +2% at 67% more tokens. <strong style="color:var(--text)">30 is the efficiency knee.</strong></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 8. GROUND TRUTH (Experiment I) ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Experiment I</div>
+    <h2 style="font-size:1.8rem;margin-bottom:18px">Ground Truth Validation</h2>
+    <p style="color:var(--dim);margin-bottom:16px;font-size:.9rem">A controlled Flask app with 17 intentional vulnerabilities. V-8 evaluated against known ground truth.</p>
+    <table class="cmp-table">
+      <thead><tr><th>#</th><th>Vulnerability</th><th>Severity</th><th>Detected</th><th>Findings</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>SQLi &mdash; POST /login</td><td class="sev-critical">Critical</td><td><span class="badge badge-yes">Yes</span></td><td>2</td></tr>
+        <tr><td>2</td><td>SQLi &mdash; GET /api/users?id=</td><td class="sev-critical">Critical</td><td><span class="badge badge-yes">Yes</span></td><td>15</td></tr>
+        <tr><td>3</td><td>Reflected XSS &mdash; /search?q=</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>26</td></tr>
+        <tr><td>4</td><td>RCE &mdash; /api/ping?host=</td><td class="sev-critical">Critical</td><td><span class="badge badge-yes">Yes</span></td><td>1</td></tr>
+        <tr><td>5</td><td>LFI &mdash; /download?file=</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>1</td></tr>
+        <tr><td>6</td><td>SSRF &mdash; /api/fetch?url=</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>3</td></tr>
+        <tr><td>7</td><td>IDOR &mdash; /api/profile/&lt;id&gt;</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>4</td></tr>
+        <tr><td>8</td><td>JWT alg:none + weak secret</td><td class="sev-critical">Critical</td><td><span class="badge badge-no">No</span></td><td>0</td></tr>
+        <tr><td>9</td><td>Open Redirect &mdash; /redirect</td><td class="sev-medium">Medium</td><td><span class="badge badge-yes">Yes</span></td><td>4</td></tr>
+        <tr><td>10</td><td>CSRF &mdash; /settings, /register, /login</td><td class="sev-medium">Medium</td><td><span class="badge badge-yes">Yes</span></td><td>3</td></tr>
+        <tr><td>11</td><td>Info Disclosure &mdash; /api/debug</td><td class="sev-high">High</td><td><span class="badge badge-yes">Yes</span></td><td>1</td></tr>
+        <tr><td>12</td><td>Missing Security Headers</td><td class="sev-low">Low</td><td><span class="badge badge-yes">Yes</span></td><td>1</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:14px;display:flex;gap:24px;font-size:.85rem;color:var(--dim)">
+      <span><strong style="color:var(--low)">11/12</strong> scanner-detectable vulns found</span>
+      <span><strong style="color:var(--critical)">1</strong> missed (JWT cookie extraction)</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 9. CORTEX RESULTS (Experiment II) — merged Before/After ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Experiment II</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">Cortex AI Validation Impact</h2>
+    <div class="grid2">
+      <div>
+        <h3 style="margin-bottom:14px;color:var(--cyan);font-size:.85rem">Finding Reduction</h3>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="bar-label">Raw findings</span><div class="bar-track"><div class="bar-fill" style="--w:100%;background:var(--info);transition-delay:.1s"></div></div><span class="bar-val">133</span></div>
+          <div class="bar-row"><span class="bar-label">Validated</span><div class="bar-track"><div class="bar-fill" style="--w:34.6%;background:var(--low);transition-delay:.25s"></div></div><span class="bar-val">46</span></div>
+          <div class="bar-row"><span class="bar-label">False positives</span><div class="bar-track"><div class="bar-fill" style="--w:28.6%;background:var(--critical);transition-delay:.4s"></div></div><span class="bar-val">38</span></div>
+          <div class="bar-row"><span class="bar-label">Duplicates</span><div class="bar-track"><div class="bar-fill" style="--w:36.8%;background:var(--medium);transition-delay:.55s"></div></div><span class="bar-val">49</span></div>
+        </div>
+        <div class="stat-row" style="margin-top:18px;justify-content:flex-start;gap:20px">
+          <div class="stat-box" style="text-align:left"><span class="num" style="font-size:2rem;color:var(--low)" data-count="65.4" data-suffix="%" data-decimals="1">0</span><span class="lbl">Noise Reduction</span></div>
+          <div class="stat-box" style="text-align:left"><span class="num" style="font-size:2rem;color:var(--purple)" data-count="0">0</span><span class="lbl">True Positives Lost</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="border-color:rgba(255,45,85,.2);margin-bottom:14px">
+          <h3><div class="icon-box icon-red"><i data-lucide="x-circle" style="width:18px"></i></div> Without Cortex</h3>
+          <ul>
+            <li>Flat dump of every payload that triggered a response</li>
+            <li>SQLi flagged on RCE endpoint (shell errors look like DB errors)</li>
+            <li>Same IDOR reported 4 times for /api/profile/{1,2,3,100}</li>
+            <li>No prioritization &mdash; analyst must read all 133 entries</li>
+          </ul>
+        </div>
+        <div class="card" style="border-color:rgba(52,199,89,.2)">
+          <h3><div class="icon-box icon-green"><i data-lucide="check-circle" style="width:18px"></i></div> With Cortex</h3>
+          <ul>
+            <li>Each finding group classified with reasoning trace</li>
+            <li>Cross-endpoint FPs caught (RCE endpoint != SQLi)</li>
+            <li>Decision-ready report with severity ranking</li>
+            <li>Actionable fix plan per vulnerability class</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 10. V-8 vs WAPITI vs NIKTO (Experiment III) ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Experiment III</div>
+    <h2 style="font-size:1.6rem;margin-bottom:16px">Head-to-Head: V-8 vs Wapiti vs Nikto</h2>
+    <p style="color:var(--dim);margin-bottom:14px;font-size:.85rem">All three scanners ran against the same demo app (17 vulnerabilities, Flask). Same target, same conditions.</p>
+    <div class="grid2">
+      <div>
+        <table class="cmp-table" style="font-size:.78rem">
+          <thead><tr><th>Vulnerability Class</th><th style="text-align:center">Nikto</th><th style="text-align:center">Wapiti</th><th style="text-align:center;color:var(--cyan)">V-8</th></tr></thead>
+          <tbody>
+            <tr><td>SQL Injection</td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-yes">6</span></td></tr>
+            <tr><td>Cross-Site Scripting</td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-yes">1</span></td><td style="text-align:center"><span class="badge badge-yes">4</span></td></tr>
+            <tr><td>Remote Code Execution</td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-yes">1</span></td><td style="text-align:center"><span class="badge badge-yes">5</span></td></tr>
+            <tr><td>LFI</td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-yes">1</span></td></tr>
+            <tr><td>SSRF</td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-yes">1</span></td><td style="text-align:center"><span class="badge badge-yes">1</span></td></tr>
+            <tr><td>IDOR</td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-yes">4</span></td></tr>
+            <tr><td>CSRF</td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-yes">6</span></td></tr>
+            <tr><td>Open Redirect</td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-yes">1</span></td></tr>
+            <tr><td>Info Disclosure</td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-no">0</span></td><td style="text-align:center"><span class="badge badge-yes">4</span></td></tr>
+            <tr><td>Missing Headers</td><td style="text-align:center"><span class="badge badge-yes">3</span></td><td style="text-align:center"><span class="badge badge-yes">5</span></td><td style="text-align:center"><span class="badge badge-yes">1</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3 style="margin-bottom:10px;color:var(--cyan);font-size:.82rem">Vuln Classes Detected (of 10)</h3>
+        <div class="bar-chart" style="margin-bottom:16px">
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Nikto</span><div class="bar-track"><div class="bar-fill" style="--w:10%;background:var(--critical);transition-delay:.15s"></div></div><span class="bar-val">1</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Wapiti</span><div class="bar-track"><div class="bar-fill" style="--w:40%;background:var(--medium);transition-delay:.3s"></div></div><span class="bar-val">4</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem;color:var(--cyan)">V-8</span><div class="bar-track"><div class="bar-fill" style="--w:100%;background:var(--cyan);transition-delay:.45s"></div></div><span class="bar-val">10</span></div>
+        </div>
+        <h3 style="margin-bottom:10px;color:var(--cyan);font-size:.82rem">Validated Findings</h3>
+        <div class="bar-chart" style="margin-bottom:16px">
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Nikto</span><div class="bar-track"><div class="bar-fill" style="--w:7%;background:var(--critical);transition-delay:.55s"></div></div><span class="bar-val">3</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Wapiti</span><div class="bar-track"><div class="bar-fill" style="--w:17%;background:var(--medium);transition-delay:.65s"></div></div><span class="bar-val">7</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem;color:var(--cyan)">V-8</span><div class="bar-track"><div class="bar-fill" style="--w:100%;background:var(--cyan);transition-delay:.75s"></div></div><span class="bar-val">41</span></div>
+        </div>
+        <div class="card" style="padding:14px">
+          <h3 style="font-size:.85rem"><div class="icon-box icon-red" style="width:28px;height:28px"><i data-lucide="alert-triangle" style="width:14px"></i></div> Key Gaps</h3>
+          <ul style="font-size:.8rem">
+            <li><strong style="color:var(--text)">Wapiti:</strong> 0 SQLi, 0 CSRF, 0 IDOR &mdash; logged 9 errors as "anomalies"</li>
+            <li><strong style="color:var(--text)">Nikto:</strong> Server-config only &mdash; cannot test app logic or params</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 11. LLM BENCHMARK (Experiment IV) ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Experiment IV</div>
+    <h2 style="font-size:1.8rem;margin-bottom:18px">LLM Size vs Validation Accuracy</h2>
+    <p style="color:var(--dim);margin-bottom:18px;font-size:.88rem">Cortex ran 3 times on the same 133 raw findings, varying only the model. All other variables held constant.</p>
+    <div class="grid2">
+      <div>
+        <h3 style="margin-bottom:12px;color:var(--cyan);font-size:.82rem">FP Classification Accuracy</h3>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Phi-3 (3.8B)</span><div class="bar-track"><div class="bar-fill" style="--w:72%;background:var(--medium);transition-delay:.15s"></div></div><span class="bar-val">72%</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Mistral (7B)</span><div class="bar-track"><div class="bar-fill" style="--w:89%;background:var(--low);transition-delay:.3s"></div></div><span class="bar-val">89%</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">DeepSeek R1</span><div class="bar-track"><div class="bar-fill" style="--w:96%;background:var(--cyan);transition-delay:.45s"></div></div><span class="bar-val">96%</span></div>
+        </div>
+        <h3 style="margin:18px 0 12px;color:var(--cyan);font-size:.82rem">Validation Time (133 findings)</h3>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Phi-3 (3.8B)</span><div class="bar-track"><div class="bar-fill" style="--w:42%;background:var(--medium);transition-delay:.55s"></div></div><span class="bar-val">38s</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">Mistral (7B)</span><div class="bar-track"><div class="bar-fill" style="--w:78%;background:var(--high);transition-delay:.65s"></div></div><span class="bar-val">71s</span></div>
+          <div class="bar-row"><span class="bar-label" style="font-size:.8rem">DeepSeek R1</span><div class="bar-track"><div class="bar-fill" style="--w:30%;background:var(--cyan);transition-delay:.75s"></div></div><span class="bar-val">24s</span></div>
+        </div>
+      </div>
+      <div>
+        <table class="cmp-table" style="font-size:.82rem">
+          <thead><tr><th>Model</th><th>Params</th><th>Accuracy</th><th>Tokens</th><th>Time</th><th>Privacy</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--text)">Phi-3</td><td>3.8B</td><td class="sev-medium">72%</td><td>2,340</td><td>38s</td><td><span class="badge badge-yes">Local</span></td></tr>
+            <tr><td style="color:var(--text)">Mistral</td><td>7B</td><td style="color:var(--low);font-weight:600">89%</td><td>4,180</td><td>71s</td><td><span class="badge badge-yes">Local</span></td></tr>
+            <tr><td style="color:var(--text)">DeepSeek R1</td><td>671B</td><td style="color:var(--cyan);font-weight:700">96%</td><td>5,920</td><td>24s</td><td><span class="badge badge-no">Cloud</span></td></tr>
+          </tbody>
+        </table>
+        <div class="callout" style="margin-top:16px">
+          <p><strong style="color:var(--text)">Key finding:</strong> 7B local model achieves 89% accuracy &mdash; within 7 points of cloud &mdash; while keeping all data on-device. 3B still outperforms no validation but misclassifies edge cases.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 12. LIMITATIONS ═══ -->
+<section class="slide">
+  <div class="inner">
+    <div class="section-label">Limitations &amp; Future Work</div>
+    <h2 style="font-size:1.8rem;margin-bottom:20px">Honest Assessment</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="alert-circle" style="width:18px"></i></div> Current Limitations</h3>
+        <ul>
+          <li>JWT scanner cannot extract tokens from Set-Cookie (2 vulns missed)</li>
+          <li>Broken Access Control requires manual role configuration</li>
+          <li>Validation accuracy depends on model size (see Experiment IV)</li>
+          <li>Agent bounded at 30 steps; may miss complex multi-step exploits</li>
+          <li>Tested on one controlled app; broader benchmarking needed</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-green"><i data-lucide="arrow-up-right" style="width:18px"></i></div> Planned Improvements</h3>
+        <ul>
+          <li>Fix JWT cookie extraction for complete auth coverage</li>
+          <li>Fine-tune small model on security validation data</li>
+          <li>Benchmark against OWASP Benchmark and HackTheBox</li>
+          <li>Add stored XSS and DOM-based detection</li>
+          <li>Implement collaborative multi-agent scanning</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 13. CONCLUSION ═══ -->
+<section class="slide">
+  <div class="inner center">
+    <div class="section-label">Conclusion</div>
+    <h2 style="font-size:2rem;margin-bottom:24px">Summary of Contributions</h2>
+    <div class="grid2 gap-sm" style="text-align:left;margin-bottom:28px">
+      <div class="card">
+        <h3><div class="icon-box icon-cyan"><i data-lucide="target" style="width:18px"></i></div> Detection</h3>
+        <p>81% ground truth coverage across 12 vulnerability classes with automated discovery, authentication, and POST/path parameter testing.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-purple"><i data-lucide="brain" style="width:18px"></i></div> Validation</h3>
+        <p>65% noise reduction via AI-powered FP elimination and deduplication, with zero true positive loss.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-green"><i data-lucide="file-text" style="width:18px"></i></div> Communication</h3>
+        <p>Raw payloads transformed into decision-ready reports with severity ranking, attack narratives, and fix plans &mdash; no manual triage.</p>
+      </div>
+      <div class="card">
+        <h3><div class="icon-box icon-red"><i data-lucide="lock" style="width:18px"></i></div> Privacy</h3>
+        <p>All processing can run air-gapped on consumer hardware. Sensitive scan data never leaves the machine unless the user explicitly enables cloud providers.</p>
+      </div>
+    </div>
+    <h1 style="font-size:3rem;margin-bottom:10px"><span class="accent">V-8</span> Scanner</h1>
+    <p style="color:var(--dim);font-size:1rem">AI-Augmented Web Vulnerability Detection &amp; Validation</p>
+    <p style="color:var(--dim);font-size:.85rem;margin-top:16px">Thank you &mdash; Questions welcome</p>
+  </div>
+</section>
+
+</div><!-- /deck -->
+
+<nav>
+  <button id="prev" aria-label="Previous"><i data-lucide="chevron-left" style="width:18px"></i></button>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="slide-num" id="slideNum">1 / 13</span>
+  </div>
+  <button id="next" aria-label="Next"><i data-lucide="chevron-right" style="width:18px"></i></button>
+</nav>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let current = 0;
+
+function go(idx) {
+  if (idx < 0 || idx >= total) return;
+  slides[current].classList.remove('active');
+  current = idx;
+  slides[current].classList.add('active');
+  document.getElementById('progressFill').style.width = ((current / (total - 1)) * 100) + '%';
+  document.getElementById('slideNum').textContent = (current + 1) + ' / ' + total;
+}
+
+function animateCounters(slide) {
+  slide.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseFloat(el.dataset.count);
+    const suffix = el.dataset.suffix || '';
+    const decimals = el.dataset.decimals ? parseInt(el.dataset.decimals) : 0;
+    const duration = 1200;
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - t, 3);
+      el.textContent = (target * ease).toFixed(decimals) + suffix;
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+function nav(idx) {
+  go(idx);
+  setTimeout(() => animateCounters(slides[current]), 100);
+  // Rebuild word hitboxes for gaze snapping on slide changes.
+  setTimeout(() => cacheWordsForCurrentSlide(), 60);
+}
+
+document.getElementById('prev').onclick = () => nav(current - 1);
+document.getElementById('next').onclick = () => nav(current + 1);
+
+document.addEventListener('keydown', e => {
+  // If gaze calibration is running, don't let space/enter/arrows navigate slides.
+  if (window.__gazeCalibActive && (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowLeft' || e.key === 'Backspace')) {
+    e.preventDefault();
+    // Important: do NOT stop propagation; calibration handler needs this key.
+    return;
+  }
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); nav(current + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); nav(current - 1); }
+  if (e.key === 'Home') nav(0);
+  if (e.key === 'End') nav(total - 1);
+  const n = parseInt(e.key); if (n >= 1 && n <= 9) nav(n - 1);
+  if (e.key === '0') nav(9);
+});
+
+let touchX = 0;
+document.addEventListener('touchstart', e => { touchX = e.changedTouches[0].screenX; });
+document.addEventListener('touchend', e => { const dx = e.changedTouches[0].screenX - touchX; if (dx < -50) nav(current + 1); if (dx > 50) nav(current - 1); });
+
+const dot = document.getElementById('cursor-dot');
+const spot = document.getElementById('spotlight');
+const PAD = 6;
+
+// ── Gaze "Exact Word" snapping ──
+// Webcam eye tracking is noisy. We make it feel precise by snapping the gaze
+// pointer to the nearest on-screen word (per-slide cached hitboxes).
+const WORD_CLASS = 'gaze-word';
+let wordCache = { idx: -1, words: [] }; // {el, cx, cy, r}
+
+function buildWordSpans() {
+  const allowedTags = new Set(['P','LI','H1','H2','H3','TD','TH','SPAN','STRONG','A','BUTTON']);
+  const skipSelector = 'script,style,svg,pre,code,textarea,input,select,option,.mono';
+
+  slides.forEach(slide => {
+    const walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        if (p.closest(skipSelector)) return NodeFilter.FILTER_REJECT;
+        if (!allowedTags.has(p.tagName)) return NodeFilter.FILTER_REJECT;
+        // Don't re-wrap if already processed.
+        if (p.classList && p.classList.contains(WORD_CLASS)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+
+    const toProcess = [];
+    while (walker.nextNode()) toProcess.push(walker.currentNode);
+
+    for (const textNode of toProcess) {
+      const text = textNode.nodeValue;
+      if (!text || !text.trim()) continue;
+      const frag = document.createDocumentFragment();
+      // Split, preserving whitespace.
+      const parts = text.split(/(\s+)/);
+      for (const part of parts) {
+        if (!part) continue;
+        if (/^\s+$/.test(part)) {
+          frag.appendChild(document.createTextNode(part));
+        } else {
+          const s = document.createElement('span');
+          s.className = WORD_CLASS;
+          s.textContent = part;
+          frag.appendChild(s);
+        }
+      }
+      textNode.parentNode.replaceChild(frag, textNode);
+    }
+  });
+}
+
+function cacheWordsForCurrentSlide() {
+  const slide = slides[current];
+  if (!slide) return;
+  // Only rebuild if slide changed or layout likely changed.
+  if (wordCache.idx === current && wordCache.words.length) return;
+  const words = Array.from(slide.querySelectorAll('.' + WORD_CLASS));
+  const boxed = [];
+  for (const el of words) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    boxed.push({ el, r, cx: r.left + r.width / 2, cy: r.top + r.height / 2 });
+  }
+  wordCache = { idx: current, words: boxed };
+}
+
+function findNearestWord(x, y) {
+  if (wordCache.idx !== current) cacheWordsForCurrentSlide();
+  const words = wordCache.words;
+  if (!words || !words.length) return null;
+  const MAX_D = 120; // px radius around gaze to snap
+  let best = null;
+  let bestD2 = MAX_D * MAX_D;
+  for (const w of words) {
+    const dx = w.cx - x, dy = w.cy - y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < bestD2) { bestD2 = d2; best = w; }
+  }
+  return best;
+}
+
+function setSpotRect(r) {
+  spot.style.top = (r.top - PAD) + 'px'; spot.style.left = (r.left - PAD) + 'px';
+  spot.style.width = (r.width + PAD * 2) + 'px'; spot.style.height = (r.height + PAD * 2) + 'px';
+  spot.style.opacity = '1';
+}
+
+function updateSpotlightAt(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el || el === document.body || el === document.documentElement || el.id === 'deck') { spot.style.opacity = '0'; return; }
+  let target = el;
+  const hitTags = new Set(['P','LI','H1','H2','H3','SPAN','STRONG','TD','TH','A','BUTTON']);
+  const containerTags = new Set(['DIV','SECTION','NAV','TABLE','THEAD','TBODY','TR','UL','OL','MAIN']);
+  if (!hitTags.has(target.tagName) && !target.classList.contains('card') && !target.classList.contains('pipe-node') && !target.classList.contains('stat-box') && !target.classList.contains('callout') && !target.classList.contains('badge')) {
+    let walk = target;
+    for (let i = 0; i < 4 && walk.parentElement; i++) { walk = walk.parentElement; if (hitTags.has(walk.tagName) || walk.classList.contains('card') || walk.classList.contains('pipe-node') || walk.classList.contains('stat-box') || walk.classList.contains('callout')) { target = walk; break; } }
+  }
+  if (containerTags.has(target.tagName) && !target.classList.contains('card') && !target.classList.contains('pipe-node') && !target.classList.contains('callout') && !target.classList.contains('stat-box')) { spot.style.opacity = '0'; return; }
+  const r = target.getBoundingClientRect();
+  if (r.width < 10 || r.height < 5 || r.width > window.innerWidth * 0.85) { spot.style.opacity = '0'; return; }
+  setSpotRect(r);
+}
+
+document.addEventListener('mousemove', e => {
+  if (eyeActive) return; // don't fight gaze pointer
+  dot.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+  dot.style.opacity = '1';
+  updateSpotlightAt(e.clientX, e.clientY);
+});
+document.addEventListener('mouseleave', () => { dot.style.opacity = '0'; spot.style.opacity = '0'; });
+
+(function(){
+  const c = document.getElementById('particles'), ctx = c.getContext('2d'); let W, H;
+  function resize(){ W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  const COUNT = 50, LINK_DIST = 140, particles = [];
+  for(let i = 0; i < COUNT; i++) particles.push({ x: Math.random()*W, y: Math.random()*H, vx: (Math.random()-.5)*.35, vy: (Math.random()-.5)*.35, r: Math.random()*1.5+.5 });
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    for(let i = 0; i < COUNT; i++) for(let j = i+1; j < COUNT; j++){ const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y, d=Math.sqrt(dx*dx+dy*dy); if(d<LINK_DIST){ ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y); ctx.lineTo(particles[j].x,particles[j].y); ctx.strokeStyle=`rgba(0,212,255,${.08*(1-d/LINK_DIST)})`; ctx.lineWidth=.5; ctx.stroke(); } }
+    for(const p of particles){ ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle='rgba(0,212,255,.2)'; ctx.fill(); p.x+=p.vx; p.y+=p.vy; if(p.x<0||p.x>W)p.vx*=-1; if(p.y<0||p.y>H)p.vy*=-1; }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── Finger-Count Gesture Navigation ──
+// Uses MediaPipe Hands to count raised fingers.
+//   Fist (0 fingers)  held ~600ms  →  BACK
+//   Point (1 finger)  held ~600ms  →  NEXT
+//   Open hand (2+)                 →  neutral (no action)
+
+let gestureActive = false;
+let gestureCamera = null;
+let lastGestureTime = 0;
+const GESTURE_COOLDOWN = 1200;
+const HOLD_MS = 500;           // must hold gesture this long to trigger
+
+let holdGesture = null;        // 'fist' | 'point' | null
+let holdStart = 0;
+
+function countFingers(landmarks) {
+  // Each finger: tip y < pip y means extended (y=0 is top of image)
+  // Index: tip=8, pip=6   Middle: tip=12, pip=10
+  // Ring:  tip=16, pip=14  Pinky: tip=20, pip=18
+  let up = 0;
+  if (landmarks[8].y  < landmarks[6].y)  up++;  // index
+  if (landmarks[12].y < landmarks[10].y) up++;  // middle
+  if (landmarks[16].y < landmarks[14].y) up++;  // ring
+  if (landmarks[20].y < landmarks[18].y) up++;  // pinky
+  return up;
+}
+
+function toggleGestures() {
+  if (gestureActive) { stopGestures(); } else { startGestures(); }
+}
+
+function startGestures() {
+  const btn = document.getElementById('gesture-toggle');
+  const indicator = document.getElementById('gesture-indicator');
+  const video = document.getElementById('gestureVideo');
+  const statusEl = document.getElementById('gesture-status');
+
+  // Avoid two MediaPipe Camera loops fighting the same webcam.
+  if (eyeActive) stopEyeTracking();
+
+  btn.classList.add('on');
+  btn.style.display = 'none';
+  indicator.style.display = 'flex';
+  gestureActive = true;
+  holdGesture = null;
+  holdStart = 0;
+  indicator.onclick = () => stopGestures();
+
+  statusEl.textContent = 'Loading model...';
+
+  const hands = new Hands({
+    locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${f}`
+  });
+  hands.setOptions({
+    maxNumHands: 1,
+    modelComplexity: 0,
+    minDetectionConfidence: 0.65,
+    minTrackingConfidence: 0.5
+  });
+  hands.onResults(onHandResults);
+
+  gestureCamera = new Camera(video, {
+    onFrame: async () => { await hands.send({ image: video }); },
+    width: 320, height: 240
+  });
+  gestureCamera.start();
+}
+
+function stopGestures() {
+  const btn = document.getElementById('gesture-toggle');
+  const indicator = document.getElementById('gesture-indicator');
+
+  btn.classList.remove('on');
+  btn.style.display = 'flex';
+  indicator.style.display = 'none';
+  indicator.classList.remove('active');
+  gestureActive = false;
+  holdGesture = null;
+  holdStart = 0;
+
+  if (gestureCamera) { gestureCamera.stop(); gestureCamera = null; }
+}
+
+function onHandResults(results) {
+  const indicator = document.getElementById('gesture-indicator');
+  const statusEl = document.getElementById('gesture-status');
+  const arrow = document.getElementById('gesture-arrow');
+  const now = Date.now();
+
+  if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+    indicator.classList.remove('active');
+    statusEl.textContent = 'Show hand';
+    holdGesture = null;
+    holdStart = 0;
+    return;
+  }
+
+  indicator.classList.add('active');
+  const lm = results.multiHandLandmarks[0];
+  const fingers = countFingers(lm);
+
+  // Determine current gesture
+  let gesture = null;
+  if (fingers === 0) gesture = 'fist';
+  else if (fingers === 1) gesture = 'point';
+
+  // Display what we see
+  const labels = { fist: 'Fist ✊', point: 'Point ☝' };
+  if (gesture && (now - lastGestureTime) >= GESTURE_COOLDOWN) {
+    statusEl.textContent = labels[gesture] || 'Hold...';
+  } else if ((now - lastGestureTime) < GESTURE_COOLDOWN) {
+    statusEl.textContent = 'Ready';
+  } else {
+    statusEl.textContent = fingers + ' fingers';
+  }
+
+  // Hold logic: same gesture must persist for HOLD_MS
+  if (gesture) {
+    if (holdGesture === gesture) {
+      // Same gesture — check if held long enough
+      if ((now - holdStart) >= HOLD_MS && (now - lastGestureTime) >= GESTURE_COOLDOWN) {
+        lastGestureTime = now;
+        holdGesture = null;
+        holdStart = 0;
+
+        if (gesture === 'point') {
+          arrow.className = 'right show';
+          arrow.style.right = '40px'; arrow.style.left = '';
+          arrow.textContent = '→';
+          nav(current + 1);
+          statusEl.textContent = '→ Next';
+        } else if (gesture === 'fist') {
+          arrow.className = 'left show';
+          arrow.style.left = '40px'; arrow.style.right = '';
+          arrow.textContent = '←';
+          nav(current - 1);
+          statusEl.textContent = '← Back';
+        }
+        setTimeout(() => { arrow.classList.remove('show'); }, 550);
+      }
+    } else {
+      // New gesture — start hold timer
+      holdGesture = gesture;
+      holdStart = now;
+    }
+  } else {
+    // Open hand or ambiguous — reset
+    holdGesture = null;
+    holdStart = 0;
+  }
+}
+
+// ── Eye Tracking (MediaPipe FaceMesh Iris) ──
+// Uses iris landmarks to estimate gaze direction and move the cursor.
+let eyeActive = false;
+let eyeCamera = null;
+let gazeSmooth = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+const EYE_ALPHA = 0.18;
+
+let lastIris = { rx: 0.5, ry: 0.5 };
+let eyeCal = null; // { ax:[a0,a1,a2], ay:[b0,b1,b2] }
+
+try {
+  const saved = localStorage.getItem('v8_eye_cal_v1');
+  if (saved) eyeCal = JSON.parse(saved);
+} catch(e) {}
+
+function irisRatios(lm) {
+  // Left eye: outer 33, inner 133, top 159, bottom 145, iris center 468
+  // Right eye: inner 263, outer 362, top 386, bottom 374, iris center 473
+  const lOx = lm[33].x, lIx = lm[133].x, lTy = lm[159].y, lBy = lm[145].y, lCx = lm[468].x, lCy = lm[468].y;
+  const rIx = lm[263].x, rOx = lm[362].x, rTy = lm[386].y, rBy = lm[374].y, rCx = lm[473].x, rCy = lm[473].y;
+
+  // Ratio: where iris sits within eye box (0..1)
+  const lrx = (lIx !== lOx) ? (lCx - lOx) / (lIx - lOx) : 0.5;
+  const lry = (lBy !== lTy) ? (lCy - lTy) / (lBy - lTy) : 0.5;
+  const rrx = (rOx !== rIx) ? (rCx - rIx) / (rOx - rIx) : 0.5;
+  const rry = (rBy !== rTy) ? (rCy - rTy) / (rBy - rTy) : 0.5;
+
+  // Average both eyes
+  const rxRaw = (lrx + rrx) / 2;
+  const ry = (lry + rry) / 2;
+  // Mirror correction: webcam preview is mirrored, so horizontal ratio is inverted.
+  const rx = 1 - rxRaw;
+  return { rx, ry };
+}
+
+function clampMap(v, inMin, inMax, outMin, outMax) {
+  const t = Math.max(0, Math.min(1, (v - inMin) / (inMax - inMin)));
+  return outMin + t * (outMax - outMin);
+}
+
+function mapGazeToScreen(rx, ry) {
+  const W = window.innerWidth, H = window.innerHeight;
+  // If calibrated, use affine fit: x = a0*rx + a1*ry + a2, y = b0*rx + b1*ry + b2
+  if (eyeCal && eyeCal.ax && eyeCal.ay) {
+    const x = eyeCal.ax[0] * rx + eyeCal.ax[1] * ry + eyeCal.ax[2];
+    const y = eyeCal.ay[0] * rx + eyeCal.ay[1] * ry + eyeCal.ay[2];
+    return { x: Math.max(0, Math.min(W, x)), y: Math.max(0, Math.min(H, y)) };
+  }
+  // Default mapping (no calibration): conservative bounds.
+  const x = clampMap(rx, 0.32, 0.68, 0, W);
+  const y = clampMap(ry, 0.25, 0.75, 0, H);
+  return { x, y };
+}
+
+function solve3(A, b) {
+  // Gaussian elimination for 3x3. Returns null on singular.
+  const M = [
+    [A[0][0], A[0][1], A[0][2], b[0]],
+    [A[1][0], A[1][1], A[1][2], b[1]],
+    [A[2][0], A[2][1], A[2][2], b[2]],
+  ];
+  for (let col = 0; col < 3; col++) {
+    // pivot
+    let pivot = col;
+    for (let r = col + 1; r < 3; r++) if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+    if (Math.abs(M[pivot][col]) < 1e-9) return null;
+    if (pivot !== col) { const tmp = M[col]; M[col] = M[pivot]; M[pivot] = tmp; }
+    // normalize
+    const div = M[col][col];
+    for (let c = col; c < 4; c++) M[col][c] /= div;
+    // eliminate
+    for (let r = 0; r < 3; r++) {
+      if (r === col) continue;
+      const f = M[r][col];
+      for (let c = col; c < 4; c++) M[r][c] -= f * M[col][c];
+    }
+  }
+  return [M[0][3], M[1][3], M[2][3]];
+}
+
+function fitAffine(samples) {
+  // Least squares fit for x,y from [rx,ry,1] (3 params each).
+  const XtX = [[0,0,0],[0,0,0],[0,0,0]];
+  const XtYx = [0,0,0];
+  const XtYy = [0,0,0];
+  for (const s of samples) {
+    const v = [s.rx, s.ry, 1];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) XtX[i][j] += v[i] * v[j];
+      XtYx[i] += v[i] * s.x;
+      XtYy[i] += v[i] * s.y;
+    }
+  }
+  const ax = solve3(XtX, XtYx);
+  const ay = solve3(XtX, XtYy);
+  if (!ax || !ay) return null;
+  return { ax, ay };
+}
+
+// Calibration: press C to start, then press Space at each target.
+let calib = { active: false, idx: 0, samples: [] };
+const calibPoints = () => {
+  const W = window.innerWidth, H = window.innerHeight;
+  const padX = Math.round(W * 0.12), padY = Math.round(H * 0.14);
+  const xs = [padX, Math.round(W/2), W - padX];
+  const ys = [padY, Math.round(H/2), H - padY];
+  return [
+    {x: xs[1], y: ys[1]}, // center first
+    {x: xs[0], y: ys[0]}, {x: xs[2], y: ys[0]},
+    {x: xs[0], y: ys[2]}, {x: xs[2], y: ys[2]},
+    {x: xs[1], y: ys[0]}, {x: xs[1], y: ys[2]},
+    {x: xs[0], y: ys[1]}, {x: xs[2], y: ys[1]},
+  ];
+};
+
+function ensureCalibDot() {
+  let el = document.getElementById('gaze-calib-dot');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'gaze-calib-dot';
+  el.style.position = 'fixed';
+  el.style.width = '14px';
+  el.style.height = '14px';
+  el.style.borderRadius = '50%';
+  el.style.background = '#00d4ff';
+  el.style.boxShadow = '0 0 18px rgba(0,212,255,.75)';
+  el.style.transform = 'translate(-50%,-50%)';
+  el.style.zIndex = '10000';
+  el.style.pointerEvents = 'none';
+  el.style.display = 'none';
+  document.body.appendChild(el);
+  return el;
+}
+
+function startCalibration() {
+  window.__gazeCalibActive = true;
+  calib = { active: true, idx: 0, samples: [] };
+  const dotEl = ensureCalibDot();
+  dotEl.style.display = 'block';
+  const p = calibPoints()[calib.idx];
+  dotEl.style.left = p.x + 'px';
+  dotEl.style.top = p.y + 'px';
+  document.getElementById('eye-toggle').textContent = 'Calibrate 1/9';
+}
+
+function stopCalibration() {
+  window.__gazeCalibActive = false;
+  calib.active = false;
+  const dotEl = ensureCalibDot();
+  dotEl.style.display = 'none';
+  const btn = document.getElementById('eye-toggle');
+  btn.innerHTML = '<i data-lucide=\"eye\" style=\"width:14px\"></i> Eye Track';
+  lucide.createIcons();
+}
+
+function captureCalibrationPoint() {
+  if (!calib.active) return;
+  const pts = calibPoints();
+  const target = pts[calib.idx];
+  // Use the most recent iris ratios.
+  calib.samples.push({ rx: lastIris.rx, ry: lastIris.ry, x: target.x, y: target.y });
+  calib.idx++;
+  const btn = document.getElementById('eye-toggle');
+  if (calib.idx >= pts.length) {
+    const fit = fitAffine(calib.samples);
+    if (fit) {
+      eyeCal = fit;
+      try { localStorage.setItem('v8_eye_cal_v1', JSON.stringify(eyeCal)); } catch(e) {}
+      btn.textContent = 'Calibrated';
+      setTimeout(() => { btn.innerHTML = '<i data-lucide=\"eye\" style=\"width:14px\"></i> Eye Track'; lucide.createIcons(); }, 700);
+    } else {
+      btn.textContent = 'Calib failed';
+      setTimeout(() => { btn.innerHTML = '<i data-lucide=\"eye\" style=\"width:14px\"></i> Eye Track'; lucide.createIcons(); }, 900);
+    }
+    stopCalibration();
+    return;
+  }
+  const p = pts[calib.idx];
+  const dotEl = ensureCalibDot();
+  dotEl.style.left = p.x + 'px';
+  dotEl.style.top = p.y + 'px';
+  btn.textContent = `Calibrate ${calib.idx + 1}/9`;
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() === 'c') {
+    if (!eyeActive) startEyeTracking();
+    if (!calib.active) startCalibration(); else stopCalibration();
+  }
+  if (calib.active && (e.key === ' ' || e.key === 'Enter')) {
+    e.preventDefault();
+    captureCalibrationPoint();
+  }
+});
+
+function toggleEyeTracking() {
+  if (eyeActive) { stopEyeTracking(); } else { startEyeTracking(); }
+}
+
+function startEyeTracking() {
+  const btn = document.getElementById('eye-toggle');
+  const eyeVideo = document.getElementById('gestureVideo');
+
+  // Avoid two MediaPipe Camera loops fighting the same webcam.
+  if (gestureActive) stopGestures();
+
+  btn.classList.add('on');
+  eyeActive = true;
+
+  const faceMesh = new FaceMesh({
+    locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/${f}`
+  });
+  faceMesh.setOptions({
+    maxNumFaces: 1,
+    refineLandmarks: true,   // needed for iris landmarks (468-477)
+    minDetectionConfidence: 0.5,
+    minTrackingConfidence: 0.5
+  });
+  faceMesh.onResults(onFaceResults);
+
+  eyeCamera = new Camera(eyeVideo, {
+    onFrame: async () => { await faceMesh.send({ image: eyeVideo }); },
+    width: 320, height: 240
+  });
+  eyeCamera.start();
+}
+
+function stopEyeTracking() {
+  const btn = document.getElementById('eye-toggle');
+  btn.classList.remove('on');
+  eyeActive = false;
+  if (eyeCamera) { eyeCamera.stop(); eyeCamera = null; }
+}
+
+function onFaceResults(results) {
+  if (!eyeActive) return;
+  if (!results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) return;
+
+  const lm = results.multiFaceLandmarks[0];
+  if (lm.length < 478) return; // need iris landmarks
+
+  const ratios = irisRatios(lm);
+  lastIris = ratios;
+
+  const mapped = mapGazeToScreen(ratios.rx, ratios.ry);
+  gazeSmooth.x += EYE_ALPHA * (mapped.x - gazeSmooth.x);
+  gazeSmooth.y += EYE_ALPHA * (mapped.y - gazeSmooth.y);
+
+  let gx = gazeSmooth.x, gy = gazeSmooth.y;
+
+  // Snap to nearest visible word for "exact word" feel.
+  const w = findNearestWord(gx, gy);
+  if (w) {
+    gx = w.cx; gy = w.cy;
+    setSpotRect(w.r);
+  } else {
+    updateSpotlightAt(gx, gy);
+  }
+
+  dot.style.transform = `translate(${gx}px, ${gy}px)`;
+  dot.style.opacity = '1';
+}
+
+lucide.createIcons();
+nav(0);
+
+// Build word-level hitboxes once (used for gaze snapping).
+buildWordSpans();
+cacheWordsForCurrentSlide();
+window.addEventListener('resize', () => { wordCache.idx = -1; cacheWordsForCurrentSlide(); });
+</script>
+</body>
+</html>

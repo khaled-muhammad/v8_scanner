@@ -219,7 +219,14 @@ V_8 scanner/
 │   ├── app.py                 #   Flask app with SQLi, XSS, JWT vulns
 │   └── templates/             #   Web UI templates
 │
-└── presentation/              # ISEF presentation slides
+└── docs/                      # Documentation and research materials
+    ├── research/              #   Abstract, research plan (md + txt)
+    ├── project/               #   Architecture, project summary
+    ├── presentations/        #   ISEF and general presentation slides
+    │   ├── isef/              #     ISEF-specific
+    │   └── general/           #     General presentation
+    ├── user-guide/            #   User guide (HTML, assets)
+    └── diagrams/              #   Standalone diagrams
 ```
 
 ---
