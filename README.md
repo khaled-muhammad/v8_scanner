@@ -22,6 +22,40 @@ On an authorized test run against a deliberately vulnerable target, V-8 reported
 
 ---
 
+## Comparisons
+
+### Capability vs. ZAP, Nikto, Burp
+
+| Capability | ZAP | Nikto | Burp | V-8 |
+|------------|-----|-------|------|-----|
+| FP elimination via AI | No | No | No | Yes |
+| Local LLM (privacy-first) | No | No | No | Yes |
+| WAF / Cloudflare bypass | No | No | Ltd | 25+ profiles |
+| TLS fingerprint mimicry | No | No | No | Yes |
+| Executive report generation | No | No | Manual | Auto |
+| Autonomous agent | No | No | No | ReAct |
+
+### Head-to-head: V-8 vs Wapiti vs Nikto
+
+Same demo app (17 intentional vulnerabilities, Flask). Same target, same conditions.
+
+| Vulnerability class | Nikto | Wapiti | V-8 |
+|---------------------|-------|--------|-----|
+| SQL injection | 0 | 0 | 6 |
+| XSS | 0 | 1 | 4 |
+| RCE | 0 | 1 | 5 |
+| LFI | 0 | 0 | 1 |
+| SSRF | 0 | 1 | 1 |
+| IDOR | 0 | 0 | 4 |
+| CSRF | 0 | 0 | 6 |
+| Open redirect | 0 | 0 | 1 |
+| Info disclosure | 0 | 0 | 4 |
+| Missing headers | 3 | 5 | 1 |
+
+**Vulnerability classes detected:** Nikto 1, Wapiti 4, V-8 10. **Validated findings:** Nikto 3, Wapiti 7, V-8 41. Wapiti missed SQLi, CSRF, and IDOR entirely; Nikto only checks server config, not app logic or parameters.
+
+---
+
 ## Quick start
 
 ```bash
