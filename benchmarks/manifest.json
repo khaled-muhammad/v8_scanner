@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "gate_thresholds": {
+    "min_recall": 0.75,
+    "max_fp_rate": 0.10,
+    "mandatory_categories": ["sqli", "xss", "idor", "rce", "ssrf", "lfi", "csrf"]
+  },
+  "targets": {
+    "medportal": {
+      "description": "Local MedPortal demo-app (demo-app/app.py, port 5002)",
+      "base_url": "http://127.0.0.1:5002",
+      "ground_truth": [
+        {"id": "mp-sqli-login", "category": "sqli", "path": "/login", "param": "username"},
+        {"id": "mp-sqli-patients", "category": "sqli", "path": "/api/patients", "param": "sort"},
+        {"id": "mp-xss-search", "category": "xss", "path": "/search", "param": "q"},
+        {"id": "mp-rce-diag", "category": "rce", "path": "/api/diagnostics", "param": "target"},
+        {"id": "mp-lfi-reports", "category": "lfi", "path": "/api/reports", "param": "file"},
+        {"id": "mp-ssrf-proxy", "category": "ssrf", "path": "/api/proxy", "param": "url"},
+        {"id": "mp-idor-records", "category": "idor", "path": "/api/records/", "param": ""},
+        {"id": "mp-jwt-token", "category": "jwt", "path": "/", "param": "session_token"},
+        {"id": "mp-csrf-settings", "category": "csrf", "path": "/settings", "param": ""},
+        {"id": "mp-open-redirect", "category": "open_redirect", "path": "/goto", "param": "url"},
+        {"id": "mp-info-debug", "category": "info_disclosure", "path": "/api/debug", "param": ""}
+      ],
+      "negative_controls": [
+        {"path": "/", "forbidden_categories": ["sqli", "rce", "lfi", "ssrf", "idor"]},
+        {"path": "/search", "forbidden_categories": ["rce", "lfi", "ssrf"]},
+        {"path": "/api/debug", "forbidden_categories": ["ssrf", "lfi", "rce"]}
+      ]
+    }
+  }
+}

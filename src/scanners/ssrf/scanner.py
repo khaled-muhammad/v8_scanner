@@ -89,15 +89,15 @@ class SSRFScanner(BaseScanner):
     async def scan(self, url, param_list=None):
         logger.debug(f"[SSRF] Testing {url} with params: {param_list}")
         url = ensure_url_protocol(url)
-        params_to_test = param_list or [
-            "url",
-            "next",
-            "dest",
-            "redirect",
-            "data",
-            "site",
-        ]
-        payloads = SSRF_PAYLOADS
+        from urllib.parse import urlparse, parse_qs
+        existing_params = list(parse_qs(urlparse(url).query).keys())
+        if param_list:
+            params_to_test = param_list
+        elif existing_params:
+            params_to_test = existing_params
+        else:
+            params_to_test = ["url"]
+        payloads = SSRF_PAYLOADS[:15]
         try:
             limits = getattr(self.settings, "payload_limits", {}) or {}
             limit = limits.get("ssrf") or limits.get("default")

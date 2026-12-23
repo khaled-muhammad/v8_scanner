@@ -258,10 +258,22 @@ class ScanOrchestrator:
                 self._post_forms.extend(auth_crawler.get_post_forms())
             
             all_urls.add(target)
-            urls = [u for u in all_urls if not self.config.is_static_file(u)]
+            raw_urls = [u for u in all_urls if not self.config.is_static_file(u)]
+            # Collapse redundant numeric-ID routes (e.g. /api/records/1..25 -> max 2 samples)
+            import re as _re
+            pattern_counts: Dict[str, int] = {}
+            urls: List[str] = []
+            for u in sorted(raw_urls):
+                p = urlparse(u)
+                norm_path = _re.sub(r'/\d+(?=/|$)', '/{id}', p.path)
+                key = f"{p.scheme}://{p.netloc}{norm_path}?{p.query}"
+                cnt = pattern_counts.get(key, 0)
+                if cnt < 2:
+                    pattern_counts[key] = cnt + 1
+                    urls.append(u)
             logger.info(
-                f"Discovery: {len(urls)} URLs, {len(self._forms)} forms, "
-                f"{len(self._post_forms)} POST forms"
+                f"Discovery: {len(urls)} URLs (deduped from {len(raw_urls)}), "
+                f"{len(self._forms)} forms, {len(self._post_forms)} POST forms"
             )
             return urls[:self.config.crawl_max_urls]
         except Exception as e:

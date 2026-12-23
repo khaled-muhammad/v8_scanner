@@ -59,8 +59,25 @@ class JWTScanner(BaseScanner):
         logger.info(f"[JWT] Starting JWT scan on {url}")
         findings: List[Vulnerability] = []
 
+        # ── Strategy 0: Extract JWT from configured auth_cookie / auth_header ──
+        tokens: List[Dict[str, Any]] = []
+        jwt_re = re.compile(r'eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*')
+        auth_cookie = getattr(self.config, "auth_cookie", None) if self.config else None
+        if auth_cookie:
+            for part in str(auth_cookie).split(";"):
+                if "=" in part:
+                    cname, cval = part.strip().split("=", 1)
+                    m = jwt_re.search(cval)
+                    if m:
+                        tokens.append({"token": m.group(0), "location": "cookie", "cookie_name": cname.strip(), "test_url": url})
+        auth_header = getattr(self.config, "auth_header", None) if self.config else None
+        if auth_header:
+            m = jwt_re.search(str(auth_header))
+            if m:
+                tokens.append({"token": m.group(0), "location": "header", "cookie_name": "", "test_url": url})
+
         # ── Strategy 1: Extract JWT from response headers/body ──
-        tokens = await self._extract_tokens_from_response(url)
+        tokens.extend(await self._extract_tokens_from_response(url))
 
         # ── Strategy 2: Try to login and get JWT from cookies ──
         login_tokens = await self._try_login_for_jwt(url)

@@ -78,8 +78,15 @@ class LFIScanner(BaseScanner):
         url = target
         param_list = kwargs.get("param_list")
         logger.debug(f"[LFI] Testing {url} with params: {param_list}")
-        params_to_test = param_list or ["file", "path", "page", "doc", "url"]
-        payloads = LFI_PAYLOADS
+        from urllib.parse import urlparse, parse_qs
+        existing_params = list(parse_qs(urlparse(url).query).keys())
+        if param_list:
+            params_to_test = param_list
+        elif existing_params:
+            params_to_test = existing_params
+        else:
+            params_to_test = ["file", "path"]
+        payloads = LFI_PAYLOADS[:15]
         try:
             limits = getattr(self.settings, "payload_limits", {}) or {}
             limit = limits.get("lfi") or limits.get("default")
