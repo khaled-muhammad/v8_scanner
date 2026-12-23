@@ -1,4 +1,4 @@
-﻿"""
+"""
 URL utilities for V8 Scanner.
 This module contains URL manipulation and normalization functions.
 """

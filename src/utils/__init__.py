@@ -1,4 +1,4 @@
-﻿"""
+"""
 V-8 Scanner Utilities Package.
 """
 
