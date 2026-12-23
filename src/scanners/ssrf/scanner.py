@@ -199,9 +199,14 @@ class SSRFScanner(BaseScanner):
                         self._baseline_cache[bkey] = ""
                 baseline_text = self._baseline_cache.get(bkey, "")
                 baseline_lower = baseline_text.lower()
-                # Strip verbatim reflected payload so reflected URLs never trigger metadata/file indicators
+                # Strip verbatim, URL-decoded, and HTML-escaped reflected payload
+                import html as _html
                 from urllib.parse import unquote as _unquote
-                clean_body = r.text.replace(payload, "").replace(_unquote(payload), "")
+                clean_body = (
+                    r.text.replace(payload, "")
+                    .replace(_unquote(payload), "")
+                    .replace(_html.escape(payload), "")
+                )
                 resp_lower = clean_body.lower()
 
                 # Enhanced SSRF Detection Logic
@@ -266,7 +271,7 @@ class SSRFScanner(BaseScanner):
                     "PATH=",
                 ]
                 if any(
-                    indicator in r.text and indicator not in baseline_text
+                    indicator in clean_body and indicator not in baseline_text
                     for indicator in file_indicators
                 ):
                     confidence_score += 50
@@ -285,7 +290,7 @@ class SSRFScanner(BaseScanner):
                 for service, indicators in service_indicators.items():
                     # Require indicator to be NEW (not already in baseline response)
                     if any(
-                        indicator in r.text and indicator not in baseline_text
+                        indicator in clean_body and indicator not in baseline_text
                         for indicator in indicators
                     ):
                         confidence_score += 40

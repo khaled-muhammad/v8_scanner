@@ -75,6 +75,27 @@ class JWTScanner(BaseScanner):
             m = jwt_re.search(str(auth_header))
             if m:
                 tokens.append({"token": m.group(0), "location": "header", "cookie_name": "", "test_url": url})
+        # Also inspect cookies/headers set on self.client by auto-auth
+        if self.client is not None:
+            for attr in ("cookies", "_cookies"):
+                jar = getattr(self.client, attr, None)
+                if jar and hasattr(jar, "items"):
+                    for cname, cval in jar.items():
+                        m = jwt_re.search(str(cval))
+                        if m:
+                            tokens.append({"token": m.group(0), "location": "cookie", "cookie_name": str(cname), "test_url": url})
+            base_c = getattr(self.client, "_base_client", None)
+            inner_c = getattr(base_c, "_client", None) if base_c else None
+            if inner_c is not None:
+                for cname, cval in getattr(inner_c, "cookies", {}).items():
+                    m = jwt_re.search(str(cval))
+                    if m:
+                        tokens.append({"token": m.group(0), "location": "cookie", "cookie_name": str(cname), "test_url": url})
+                auth_h = getattr(inner_c, "headers", {}).get("authorization") or getattr(inner_c, "headers", {}).get("Authorization")
+                if auth_h:
+                    m = jwt_re.search(str(auth_h))
+                    if m:
+                        tokens.append({"token": m.group(0), "location": "header", "cookie_name": "", "test_url": url})
 
         # ── Strategy 1: Extract JWT from response headers/body ──
         tokens.extend(await self._extract_tokens_from_response(url))
