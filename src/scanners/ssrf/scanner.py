@@ -296,19 +296,18 @@ class SSRFScanner(BaseScanner):
                      confidence_score += 10
                      evidence_parts.append("HTTP_200_WITH_CONTENT")
 
-                # 7) Response time analysis for internal requests
+                # 7) Response time analysis (supporting signal only)
                 request_time = getattr(r, "_request_time", 0)
-                if request_time < 1 and any(
+                if confidence_score > 0 and request_time < 1 and any(
                     internal in payload
                     for internal in ["127.0.0.1", "localhost", "0.0.0.0"]
                 ):
-                    # Fast response could be WAF blocking
-                    confidence_score += 10  # Reduced from 20
+                    confidence_score += 10
                     evidence_parts.append("FAST_INTERNAL_RESPONSE")
 
-                # 8) Content-type analysis
+                # 8) Content-type analysis (supporting signal only — never fires on plain JSON APIs)
                 content_type = r.headers.get("content-type", "").lower()
-                if "application/json" in content_type and any(
+                if confidence_score > 0 and "application/json" in content_type and any(
                     cloud in payload for cloud in ["169.254.169.254", "metadata"]
                 ):
                     confidence_score += 25
