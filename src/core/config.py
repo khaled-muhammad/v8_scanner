@@ -1,11 +1,4 @@
-"""
-V-8 Scanner -  Configuration (Refactored)
 
-Single Source of Truth - أقل من 250 سطر.
-Factory methods في config_loader.py.
-
-Author: V-8 Security Research Team
-"""
 
 import json
 from dataclasses import dataclass, field, asdict

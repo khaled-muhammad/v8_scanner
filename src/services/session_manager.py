@@ -11,12 +11,19 @@ class SessionManager:
     """
     def __init__(self, base_url: str = ""):
         self.base_url = base_url
-        self.client = httpx.AsyncClient(verify=False, timeout=30.0)
+        self.client: Optional[httpx.AsyncClient] = None
         self.headers: Dict[str, str] = {
             "User-Agent": "V-8 Scanner SessionManager"
         }
         self.cookies: Dict[str, str] = {}
         self.allowed_auth_domains: List[str] = []
+
+    async def __aenter__(self) -> "SessionManager":
+        await self.ensure_async_client()
+        return self
+
+    async def __aexit__(self, *args) -> None:
+        await self.close()
 
     def set_allowed_auth_domains(self, domains: List[str]):
         self.allowed_auth_domains = domains
@@ -51,8 +58,8 @@ class SessionManager:
                 
             if resp.status_code < 400:
                 # Harvest cookies/tokens
-                for cookie in resp.cookies:
-                    self.cookies[cookie.name] = cookie.value
+                for cname, cvalue in resp.cookies.items():
+                    self.cookies[cname] = cvalue
                     
                 # Store tokens if found in response (simple heuristic)
                 if "token" in resp.text:
@@ -70,5 +77,15 @@ class SessionManager:
         """Clear session state."""
         self.cookies.clear()
         self.headers = {"User-Agent": "V-8 Scanner SessionManager"}
-        await self.client.aclose()
-        self.client = httpx.AsyncClient(verify=False, timeout=30.0)
+        await self.close()
+
+    async def close(self):
+        """Gracefully close the HTTP client."""
+        if self.client and not self.client.is_closed:
+            try:
+                await self.client.aclose()
+            except Exception as e:
+                logger.debug(f"[SessionManager] Close error (non-critical): {e}")
+            finally:
+                self.client = None
+

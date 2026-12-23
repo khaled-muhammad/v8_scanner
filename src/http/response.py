@@ -3,7 +3,7 @@ HTTP Response Types.
 """
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -58,6 +58,7 @@ class Response:
         url: str,
         elapsed: float,
         request_method: str = "GET",
+        set_cookies: Optional[List[str]] = None,
     ):
         self.status_code = status_code
         self.content = content
@@ -65,7 +66,12 @@ class Response:
         self.url = url
         self.elapsed = elapsed
         self.request_method = request_method
+        self.set_cookies: List[str] = list(set_cookies) if set_cookies is not None else []
         self.classification = None  # Set by SmartClient after response classification
+
+    def __bool__(self) -> bool:
+        """Network/error responses (status_code == 0) are falsy."""
+        return self.status_code > 0
     
     @property
     def text(self) -> str:
@@ -80,13 +86,31 @@ class Response:
     
     @classmethod
     def from_httpx(cls, response: httpx.Response) -> "Response":
+        raw_set_cookies = (
+            response.headers.get_list("set-cookie")
+            if hasattr(response.headers, "get_list")
+            else ([response.headers.get("set-cookie")] if response.headers.get("set-cookie") else [])
+        )
+        try:
+            url_str = str(response.url)
+        except RuntimeError:
+            url_str = ""
+        try:
+            elapsed_s = response.elapsed.total_seconds() if response.elapsed else 0.0
+        except RuntimeError:
+            elapsed_s = 0.0
+        try:
+            method_str = response.request.method if response.request else "GET"
+        except RuntimeError:
+            method_str = "GET"
         return cls(
             status_code=response.status_code,
             content=response.content,
             headers=dict(response.headers),
-            url=str(response.url),
-            elapsed=response.elapsed.total_seconds() if response.elapsed else 0.0,
-            request_method=response.request.method if response.request else "GET",
+            url=url_str,
+            elapsed=elapsed_s,
+            request_method=method_str,
+            set_cookies=raw_set_cookies,
         )
     
     @classmethod

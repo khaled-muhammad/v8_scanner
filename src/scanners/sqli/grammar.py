@@ -26,7 +26,7 @@ from src.scanners.sqli.detectors.types import DatabaseType, SQLiTechnique as Inj
 class PayloadNode:
     """Node in the grammar tree."""
     value: str
-    children: List['PayloadNode'] = None
+    children: Optional[List['PayloadNode']] = None
     
     def render(self) -> str:
         """Render the tree into a string."""
@@ -83,7 +83,7 @@ class SQLiGrammarEngine:
     # Grammar Rules (Productions)
     # ==========================
 
-    def _rule_injection_point(self, db_type: DatabaseType, technique: InjectionTechnique) -> PayloadNode:
+    def _rule_injection_point(self, db_type: DatabaseType, technique: Optional[InjectionTechnique] = None) -> PayloadNode:
         """Root: Injection Point -> Prefix + Logic + Suffix"""
         prefix = self._random_prefix()
         suffix = self._random_suffix(db_type)

@@ -53,8 +53,12 @@ class SmartClient:
         self,
         config: Optional[ScannerConfig] = None,
         max_blocks_before_adapt: int = 3,
+        rate_limiter: Any = None,
+        transport: Any = None,
     ):
         self.config = config or ScannerConfig()
+        self._rate_limiter = rate_limiter
+        self._transport = transport
         self._base_client: Optional[Client] = None
         self._classifier = get_response_classifier()
         self._feedback_store = get_feedback_store()
@@ -84,7 +88,11 @@ class SmartClient:
             pass
     
     async def __aenter__(self) -> "SmartClient":
-        self._base_client = Client(self.config)
+        self._base_client = Client(
+            self.config,
+            rate_limiter=self._rate_limiter,
+            transport=self._transport,
+        )
         await self._base_client.__aenter__()
         logger.info("[SmartClient] Initialized with feedback integration")
         return self
@@ -123,23 +131,52 @@ class SmartClient:
         self.total_requests += 1
         self._current_technique = technique
         
-        # Inject persistent cookies into every request
+        # Inject persistent cookies safely without mutating caller headers or losing auth_cookie
         if self._persistent_cookies:
-            headers = kwargs.get('headers', {}) or {}
+            orig_headers = kwargs.get('headers') or {}
+            headers = dict(orig_headers)
+            cookie_key = next((k for k in headers if k.lower() == 'cookie'), 'Cookie')
+            existing = headers.get(cookie_key, '')
+            if not existing and self._base_client and self._base_client._client:
+                existing = self._base_client._client.headers.get('cookie', '')
             cookie_str = '; '.join(f'{k}={v}' for k, v in self._persistent_cookies.items())
-            existing = headers.get('Cookie', '')
-            headers['Cookie'] = f"{existing}; {cookie_str}" if existing else cookie_str
+            if existing:
+                # Avoid duplicating identical cookie entries
+                headers[cookie_key] = f"{existing}; {cookie_str}"
+            else:
+                headers[cookie_key] = cookie_str
             kwargs['headers'] = headers
         
         # Execute request
         response = await self._base_client.request(method, url, vuln_type=vuln_type, **kwargs)
         
         # Classify response
+        error_msg = response.text if response.status_code == 0 else None
         classification = self._classifier.classify(
             status_code=response.status_code,
             body=response.text[:10000] if response.text else "",
             headers=dict(response.headers) if response.headers else {},
+            error=error_msg,
         )
+        
+        # Replay once after waiting on HTTP 429 rate limit
+        if classification.response_type == ResponseType.RATE_LIMIT:
+            self.rate_limits += 1
+            delay = min(float(classification.retry_after or 1.0), 30.0)
+            logger.warning(f"[SmartClient] Rate limited (429), waiting {delay}s and replaying once")
+            await asyncio.sleep(delay)
+            response = await self._base_client.request(method, url, vuln_type=vuln_type, **kwargs)
+            error_msg = response.text if response.status_code == 0 else None
+            classification = self._classifier.classify(
+                status_code=response.status_code,
+                body=response.text[:10000] if response.text else "",
+                headers=dict(response.headers) if response.headers else {},
+                error=error_msg,
+            )
+            if classification.response_type == ResponseType.RATE_LIMIT:
+                # Do not sleep a second time in _handle_classification
+                response.classification = classification
+                return response
         
         # Handle based on classification
         await self._handle_classification(url, response, classification, vuln_type, technique)

@@ -3,7 +3,7 @@ import logging
 import traceback
 import time
 import re
-from typing import List, Dict, Tuple, Optional
+from typing import List, Dict, Tuple, Optional, Any
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 
 from src.core.scanner_base import BaseScanner
@@ -25,6 +25,7 @@ from src.scanners.sqli.error_patterns import (
 logger = logging.getLogger(__name__)
 
 class SQLIScanner(BaseScanner):
+    client: Any
     """
     SQL Injection Scanner - Armed with 500+ payloads and 85+ error patterns.
     
@@ -40,11 +41,12 @@ class SQLIScanner(BaseScanner):
         self._detected_db: Optional[str] = None
         logger.info(f"[{self.scanner_name}] Loaded {get_payload_count()} payloads, {get_pattern_count()} error patterns")
 
-    async def scan(self, target: str) -> List[Vulnerability]:
+    async def scan(self, target: str, **kwargs) -> List[Vulnerability]:
         """
         Scan the target URL for SQL Injection vulnerabilities.
         Tests both GET query parameters AND POST form parameters.
         """
+        assert self.client is not None, "Scanner client must be initialized before scanning"
         vulnerabilities: List[Vulnerability] = []
         
         # 1. Parse URL and Parameters

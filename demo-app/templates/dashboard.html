@@ -1,89 +1,58 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard - SecureVault{% endblock %}
+{% block title %}My Portal — MedPortal{% endblock %}
 
 {% block content %}
 <div class="dashboard">
     <div class="dashboard-header">
-        <h1>Welcome, {{ user.username }}!</h1>
-        <p>Role: <span class="badge">{{ user.role }}</span></p>
+        <h1><i data-lucide="layout-dashboard"></i> My Portal</h1>
+        <p>Welcome back, <strong>{{ user.username }}</strong> ({{ user.role }})</p>
     </div>
 
     <div class="dashboard-grid">
-        <div class="dash-card">
-            <div class="card-header">
-                <i data-lucide="folder"></i>
-                <h3>My Files</h3>
-            </div>
-            <div class="card-content">
-                {% if files %}
-                <ul class="file-list">
-                    {% for file in files %}
-                    <li>
-                        <i data-lucide="file"></i>
-                        <span>{{ file.filename }}</span>
-                        <a href="/download?file={{ file.filepath }}" class="btn-sm">Download</a>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="empty-state">No files uploaded yet.</p>
-                {% endif %}
-            </div>
+        <!-- Upcoming Appointments -->
+        <div class="dashboard-card">
+            <h3><i data-lucide="calendar"></i> Upcoming Appointments</h3>
+            {% if appointments %}
+            <ul class="item-list">
+                {% for appt in appointments %}
+                <li>
+                    <span class="badge badge-{{ appt.status }}">{{ appt.status }}</span>
+                    <strong>{{ appt.appointment_date }}</strong> — {{ appt.reason }}
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-state">No upcoming appointments.</p>
+            {% endif %}
+            <a href="/api/appointments" class="btn btn-sm">View All</a>
         </div>
 
-        <div class="dash-card">
-            <div class="card-header">
-                <i data-lucide="activity"></i>
-                <h3>Quick Actions</h3>
-            </div>
-            <div class="card-content">
-                <div class="action-buttons">
-                    <a href="/search" class="action-btn">
-                        <i data-lucide="search"></i>
-                        Search Users
-                    </a>
-                    <a href="/settings" class="action-btn">
-                        <i data-lucide="settings"></i>
-                        Settings
-                    </a>
-                    <a href="/admin" class="action-btn">
-                        <i data-lucide="shield"></i>
-                        Admin Panel
-                    </a>
-                </div>
-            </div>
+        <!-- Lab Results -->
+        <div class="dashboard-card">
+            <h3><i data-lucide="flask-conical"></i> Recent Lab Results</h3>
+            {% if labs %}
+            <ul class="item-list">
+                {% for lab in labs %}
+                <li>
+                    <strong>{{ lab.test_name }}</strong> ({{ lab.result_date }})
+                    <br><small>{{ lab.result_value }}</small>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-state">No lab results available.</p>
+            {% endif %}
         </div>
 
-        <div class="dash-card full-width">
-            <div class="card-header">
-                <i data-lucide="terminal"></i>
-                <h3>API Tools</h3>
-            </div>
-            <div class="card-content">
-                <div class="api-tools">
-                    <div class="api-tool">
-                        <h4>URL Fetcher</h4>
-                        <form action="/api/fetch" method="GET" class="inline-form">
-                            <input type="text" name="url" placeholder="Enter URL to fetch...">
-                            <button type="submit" class="btn btn-sm">Fetch</button>
-                        </form>
-                    </div>
-                    <div class="api-tool">
-                        <h4>Network Ping</h4>
-                        <form action="/api/ping" method="GET" class="inline-form">
-                            <input type="text" name="host" placeholder="Enter host to ping...">
-                            <button type="submit" class="btn btn-sm">Ping</button>
-                        </form>
-                    </div>
-                    <div class="api-tool">
-                        <h4>User Lookup</h4>
-                        <form action="/api/users" method="GET" class="inline-form">
-                            <input type="text" name="id" placeholder="Enter user ID...">
-                            <button type="submit" class="btn btn-sm">Lookup</button>
-                        </form>
-                    </div>
-                </div>
+        <!-- Quick Actions -->
+        <div class="dashboard-card">
+            <h3><i data-lucide="zap"></i> Quick Actions</h3>
+            <div class="quick-actions">
+                <a href="/search" class="btn btn-secondary">Find a Doctor</a>
+                <a href="/settings" class="btn btn-secondary">Account Settings</a>
+                <a href="/api/records/{{ user.user_id }}" class="btn btn-secondary">My Records</a>
+                <a href="/admin" class="btn btn-warning">Admin Panel</a>
             </div>
         </div>
     </div>

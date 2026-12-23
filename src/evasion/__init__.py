@@ -20,7 +20,6 @@ Author: V-8 Security Research Team
 
 # Week 1: Foundation
 from .waf_prober import WAFProber, WAFProbeResult
-from .ip_rotator import IPRotator, Proxy, ProxySource
 
 # Week 2: Intelligence (Polyglot Engine)
 from .polyglot import PolyglotMutationEngine, VulnerabilityType, get_polyglot_engine
@@ -47,9 +46,6 @@ __all__ = [
     # Foundation
     'WAFProber',
     'WAFProbeResult',
-    'IPRotator',
-    'Proxy',
-    'ProxySource',
     
     # Intelligence
     'PolyglotMutationEngine',

@@ -1,10 +1,8 @@
 """
-V-8 Scanner -  HTTP Client (Refactored)
+V-8 Scanner - HTTP Client (Refactored)
 
-HTTP Client واحد موحد - أقل من 250 سطر.
-Response types في response.py.
-
-Author: V-8 Security Research Team
+Single clean httpx transport seam (ready for future curl_cffi backend).
+No dead evasion theater, proper retries, rate limiting inside retry loop.
 """
 
 import asyncio
@@ -15,7 +13,7 @@ from typing import Any, Dict, Optional, Union
 import httpx
 
 from src.core.config import ScannerConfig
-from src.core.rate_limiter import RateLimiter, get_global_limiter
+from src.core.rate_limiter import RateLimiter
 from src.http.response import Response, ClientStats
 
 logger = logging.getLogger(__name__)
@@ -23,60 +21,67 @@ logger = logging.getLogger(__name__)
 
 class Client:
     """
-     HTTP Client - Single Point of Entry.
-    
+    HTTP Client - Single Point of Entry.
+
     Features:
-    - Automatic retry with backoff
-    - Rate limiting
-    - Evasion pipeline integration
+    - Honest httpx.AsyncHTTPTransport respecting verify_ssl, proxy, and limits
+    - Rate limiting acquired per attempt inside the retry loop
+    - Safe retries on transient network errors
     - Metrics collection
-    
-    Usage:
-        async with Client(config) as client:
-            response = await client.get("https://example.com")
     """
-    
+
     def __init__(
         self,
         config: Optional[ScannerConfig] = None,
         rate_limiter: Optional[RateLimiter] = None,
         enable_evasion: bool = True,
+        transport: Optional[httpx.AsyncBaseTransport] = None,
     ):
         self.config = config or ScannerConfig()
-        self.rate_limiter = rate_limiter or get_global_limiter()
-        self.enable_evasion = enable_evasion and self.config.enable_evasion
-        
+        if rate_limiter is not None:
+            self.rate_limiter = rate_limiter
+        else:
+            rps = max(0.05, float(getattr(self.config, "requests_per_second", 10.0)))
+            self.rate_limiter = RateLimiter(
+                initial_rate=rps,
+                min_rate=min(float(getattr(self.config, "rate_limit_min", 1.0)), rps),
+                max_rate=max(float(getattr(self.config, "rate_limit_max", 50.0)), rps),
+                jitter=float(getattr(self.config, "rate_limit_jitter", 0.1)),
+            )
+        self.enable_evasion = bool(enable_evasion and getattr(self.config, "enable_evasion", True))
+        self._custom_transport = transport
+
         self._stats = ClientStats()
         self._client: Optional[httpx.AsyncClient] = None
-        self._evasion_pipeline = None
-    
+
     async def __aenter__(self) -> "Client":
-        from src.http.advanced_transport import AdvancedEvasionTransport, BrowserProfile
-        
-        # Select profile based on config
-        profile_map = {
-            "chrome120": BrowserProfile.CHROME_120,
-            "firefox120": BrowserProfile.FIREFOX_120
-        }
-        profile = profile_map.get(self.config.tls_fingerprint, BrowserProfile.CHROME_120)
-        
-        transport = AdvancedEvasionTransport(profile=profile)
-        
+        if self._custom_transport is not None:
+            transport = self._custom_transport
+        else:
+            max_conn = max(10, int(getattr(self.config, "concurrency", 20)) * 2)
+            limits = httpx.Limits(
+                max_connections=max_conn,
+                max_keepalive_connections=max(5, max_conn // 2),
+            )
+            transport = httpx.AsyncHTTPTransport(
+                verify=self.config.verify_ssl,
+                proxy=self.config.proxy,
+                limits=limits,
+            )
+
         self._client = httpx.AsyncClient(
             transport=transport,
             timeout=httpx.Timeout(self.config.timeout),
             follow_redirects=True,
-            verify=self.config.verify_ssl,
             headers=self._default_headers(),
-            proxy=self.config.proxy,
         )
         return self
-    
+
     async def __aexit__(self, *args) -> None:
         if self._client:
             await self._client.aclose()
             self._client = None
-    
+
     def _default_headers(self) -> Dict[str, str]:
         headers = {
             "User-Agent": self.config.user_agent,
@@ -85,16 +90,19 @@ class Client:
             "Connection": "keep-alive",
         }
         headers.update(self.config.custom_headers)
-        
+
         if self.config.auth_header:
-            key, val = self.config.auth_header.split(":", 1)
-            headers[key.strip()] = val.strip()
-        
+            if ":" in self.config.auth_header:
+                key, val = self.config.auth_header.split(":", 1)
+                headers[key.strip()] = val.strip()
+            else:
+                logger.warning("[Client] Ignoring malformed auth_header (missing ':')")
+
         if self.config.auth_cookie:
             headers["Cookie"] = self.config.auth_cookie
-        
+
         return headers
-    
+
     async def request(
         self,
         method: str,
@@ -108,94 +116,68 @@ class Client:
         use_evasion: Optional[bool] = None,
         **kwargs,
     ) -> Response:
-        """Execute HTTP request."""
+        """Execute HTTP request with per-attempt rate limiting and safe retries."""
         if not self._client:
             raise RuntimeError("Client not initialized")
-        
-        should_evade = use_evasion if use_evasion is not None else self.enable_evasion
-        rate_wait = await self.rate_limiter.acquire()
-        
+
         start = time.time()
         last_error = None
+        total_wait = 0.0
         attempt = 0
-        
-        for attempt in range(self.config.max_retries + 1):
+
+        max_retries = max(0, int(getattr(self.config, "max_retries", 3)))
+
+        for attempt in range(max_retries + 1):
+            # Acquire rate-limit token on EVERY attempt (including retries)
+            total_wait += await self.rate_limiter.acquire()
             try:
-                if should_evade:
-                    response = await self._evasion_request(
-                        method, url, params, data, json, headers, vuln_type
-                    )
-                else:
-                    response = await self._direct_request(
-                        method, url, params, data, json, headers, **kwargs
-                    )
-                
+                response = await self._direct_request(
+                    method, url, params, data, json, headers, **kwargs
+                )
                 await self.rate_limiter.record_response(response.status_code)
-                self._update_stats(True, (time.time()-start)*1000, attempt, rate_wait, should_evade)
+                self._update_stats(True, (time.time() - start) * 1000, attempt, total_wait, False)
                 return response
-                
-            except (httpx.TimeoutException, httpx.ConnectError) as e:
+
+            except (
+                httpx.TimeoutException,
+                httpx.ConnectError,
+                httpx.NetworkError,
+                httpx.RemoteProtocolError,
+            ) as e:
                 last_error = e
-                if attempt < self.config.max_retries:
+                if attempt < max_retries:
                     await asyncio.sleep(min(30, 2 ** attempt))
             except Exception as e:
                 last_error = e
                 break
-        
-        self._update_stats(False, (time.time()-start)*1000, attempt, rate_wait, should_evade)
+
+        self._update_stats(False, (time.time() - start) * 1000, attempt, total_wait, False)
         return Response.error_response(url, method, str(last_error))
-    
+
     async def _direct_request(
-        self, method: str, url: str,
-        params: Optional[Dict], data: Any, json: Optional[Dict],
-        headers: Optional[Dict], **kwargs
+        self,
+        method: str,
+        url: str,
+        params: Optional[Dict],
+        data: Any,
+        json: Optional[Dict],
+        headers: Optional[Dict],
+        **kwargs,
     ) -> Response:
-        kw = {}
-        if params: kw["params"] = params
-        if data: kw["data"] = data
-        if json: kw["json"] = json
-        if headers: kw["headers"] = headers
+        kw: Dict[str, Any] = {}
+        if params is not None:
+            kw["params"] = params
+        if data is not None:
+            kw["data"] = data
+        if json is not None:
+            kw["json"] = json
+        if headers is not None:
+            kw["headers"] = dict(headers)
         kw.update(kwargs)
-        
+
         resp = await self._client.request(method, url, **kw)
         return Response.from_httpx(resp)
-    
-    async def _evasion_request(
-        self, method: str, url: str,
-        params: Optional[Dict], data: Any, json: Optional[Dict],
-        headers: Optional[Dict], vuln_type: str
-    ) -> Response:
-        if self._evasion_pipeline is None:
-            try:
-                from src.evasion.pipeline import EvasionPipeline
-                self._evasion_pipeline = EvasionPipeline(
-                    self._client, enable_waf_detection=True
-                )
-            except ImportError as e:
-                logger.error(f"[Client] Evasion initialization failure: {e}")
-                return await self._direct_request(method, url, params, data, json, headers)
-        
-        payload = ""
-        if params:
-            payload = str(list(params.values())[0])
-        elif data and isinstance(data, dict):
-            payload = str(list(data.values())[0])
-        
-        try:
-            result = await self._evasion_pipeline.execute_scan(
-                url=url, payload=payload, vuln_type=vuln_type
-            )
-            # Map EvasionResult to Response (Professional implementation)
-            headers = headers or {}
-            headers["X-Evasion-Strategy"] = result.strategy
-            headers["X-WAF-Detected"] = result.waf_type
-            
-            return await self._direct_request(
-                method, url, params, data, json, headers=headers
-            )
-        except Exception:
-            return await self._direct_request(method, url, params, data, json, headers)
-    
+
     def _update_stats(self, ok: bool, ms: float, retries: int, wait: float, evasion: bool):
         self._stats.total_requests += 1
         self._stats.total_elapsed_ms += ms
@@ -207,20 +189,20 @@ class Client:
             self._stats.failed_requests += 1
         if evasion:
             self._stats.evasion_requests += 1
-    
+
     # Convenience methods
     async def get(self, url: str, **kw) -> Response:
         return await self.request("GET", url, **kw)
-    
+
     async def post(self, url: str, **kw) -> Response:
         return await self.request("POST", url, **kw)
-    
+
     async def put(self, url: str, **kw) -> Response:
         return await self.request("PUT", url, **kw)
-    
+
     async def delete(self, url: str, **kw) -> Response:
         return await self.request("DELETE", url, **kw)
-    
+
     def get_stats(self) -> Dict:
         return {
             "total": self._stats.total_requests,

@@ -103,6 +103,8 @@ class ScanOrchestrator:
 
             logger.info(f"Initializing scan for {target}")
             await self._initialize()
+            assert self._client is not None  # guaranteed by _initialize()
+            assert self._start_time is not None
             
             if self._shutdown_event.is_set():
                 return self._result(target, aborted=True)
@@ -129,9 +131,9 @@ class ScanOrchestrator:
                     probe_resp = await self._client.get(target)
                     plan = await self._brain.plan_scan(
                         target_url=target,
-                        initial_headers=dict(probe_resp.headers) if probe_resp else None,
-                        initial_body=probe_resp.text[:5000] if probe_resp and probe_resp.text else None,
-                        status_code=probe_resp.status_code if probe_resp else None,
+                        initial_headers=dict(probe_resp.headers) if probe_resp.headers else None,
+                        initial_body=probe_resp.text[:5000] if probe_resp.text else None,
+                        status_code=probe_resp.status_code,
                     )
                     if plan.scanner_priority:
                         logger.info(f"AI Brain: scanner priority = {plan.scanner_priority}")
@@ -184,8 +186,10 @@ class ScanOrchestrator:
             jitter=self.config.rate_limit_jitter,
         )
         
-        # Use SmartClient for feedback integration
+        # Use SmartClient for feedback integration, sharing orchestrator's rate limiter
         self._client = await create_smart_client(self.config)
+        if self._client and self._client._base_client and self._rate_limiter:
+            self._client._base_client.rate_limiter = self._rate_limiter
         
         # Initialize global stats
         self._stats = create_scan_statistics(self.config.target_url)
@@ -266,7 +270,7 @@ class ScanOrchestrator:
     
     async def _try_auto_auth(self) -> bool:
         """Try to authenticate using discovered login forms with common creds."""
-        if not self._post_forms:
+        if not self._post_forms or not self._client:
             return False
         
         for form in self._post_forms:
@@ -287,30 +291,28 @@ class ScanOrchestrator:
                     data[user_fields[0]] = username
                     data[pass_fields[0]] = password
                     
-                    resp = await self._client.post(form.url, data=data)
+                    resp = await self._client.post(form.url, data=data, follow_redirects=False)
                     if not resp:
                         continue
                     
-                    # Check for Set-Cookie on ANY response (200 or 302)
-                    set_cookie = ""
-                    if hasattr(resp, 'headers') and resp.headers:
-                        set_cookie = resp.headers.get('set-cookie', '')
+                    # Collect all Set-Cookie headers safely (multi-cookie aware)
+                    raw_cookies = getattr(resp, 'set_cookies', None) or []
+                    if not raw_cookies and hasattr(resp, 'headers') and resp.headers:
+                        sc_val = resp.headers.get('set-cookie', '')
+                        if sc_val:
+                            raw_cookies = [sc_val]
                     
-                    if set_cookie:
-                        # Parse cookie: "name=value; Path=/; ..."
-                        cookie_main = set_cookie.split(';')[0].strip()
-                        if '=' in cookie_main:
-                            cname, cvalue = cookie_main.split('=', 1)
-                            self._client.set_cookie(cname.strip(), cvalue.strip())
-                            logger.info(f"[Auth] SUCCESS — logged in as '{username}' via {form.url}")
-                            return True
-                    
-                    # Also check if we got a redirect to dashboard/home (success indicator)
-                    if resp.status_code in (302, 303):
-                        location = resp.headers.get('location', '') if resp.headers else ''
-                        if any(kw in location.lower() for kw in ('dashboard', 'home', 'index', 'profile', 'admin')):
-                            logger.info(f"[Auth] Redirect to {location} suggests login success")
-                            # Cookie might already be set by httpx cookie jar
+                    # Only treat login as successful when redirected away from login page
+                    # (never on a failed 200 OK login that merely sets a CSRF/flash cookie).
+                    if resp.status_code in (301, 302, 303, 307, 308):
+                        location = (resp.headers.get('location', '') if resp.headers else '').lower()
+                        if location and not any(bad in location for bad in ('login', 'signin', 'error', 'fail')):
+                            for sc in raw_cookies:
+                                cookie_main = sc.split(';')[0].strip()
+                                if '=' in cookie_main:
+                                    cname, cvalue = cookie_main.split('=', 1)
+                                    self._client.set_cookie(cname.strip(), cvalue.strip())
+                            logger.info(f"[Auth] SUCCESS — logged in as '{username}' via {form.url} -> {location}")
                             return True
                 
                 except Exception as e:
@@ -360,8 +362,10 @@ class ScanOrchestrator:
                 def on_find(finding: Dict):
                     self._add_finding(finding, name)
 
+                rps = max(0.05, float(getattr(self.config, "requests_per_second", 10.0)))
+                per_url_timeout = max(60.0, min(600.0, 120.0 / rps))
                 findings = await asyncio.wait_for(
-                    scanner.execute(url, on_finding=on_find), timeout=60.0
+                    scanner.execute(url, on_finding=on_find), timeout=per_url_timeout
                 )
                 # We still iterate findings in case the scanner doesn't support callback
                 # or returned them in batch. _add_finding handles duplicates.
@@ -374,7 +378,7 @@ class ScanOrchestrator:
             finally:
                 # Update progress after EVERY scanner run (not just per-URL)
                 self._progress.completed_scans += 1
-                self._progress.elapsed_seconds = time.time() - self._start_time
+                self._progress.elapsed_seconds = time.time() - (self._start_time or time.time())
                 if self.on_progress:
                     self.on_progress(self._progress)
     
@@ -412,7 +416,10 @@ class ScanOrchestrator:
             logger.warning(f"[Finding] Unexpected finding type from {scanner}: {type(finding)}")
             return
 
-        key = f"{data.get('url')}:{data.get('param')}:{data.get('type')}"
+        raw_url = str(data.get("url") or "")
+        parsed_u = urlparse(raw_url)
+        norm_url = f"{parsed_u.scheme}://{parsed_u.netloc}{parsed_u.path}" if parsed_u.scheme else raw_url.split("?")[0]
+        key = f"{norm_url}:{data.get('param')}:{data.get('type')}"
         h = hash(key)
         
         if h in self._finding_hashes:
@@ -523,7 +530,7 @@ class ScanOrchestrator:
         try:
             from src.reporting.manager import ReportManager
             os.makedirs("reports", exist_ok=True)
-            report_file = ReportManager().save_json(self._findings, target)
+            report_file = ReportManager().save_json(self._findings, target)  # type: ignore[arg-type]
             logger.info(f"[Report] Saved scan report to {report_file}")
             if self.config.verbose:
                 print(f"\n[+] Report saved: {report_file}")
@@ -570,11 +577,25 @@ class ScanOrchestrator:
             logger.warning(f"[Cortex] Failed (continuing with base findings): {e}")
     
     async def _cleanup(self) -> None:
-        """Proper cleanup of resources."""
+        """Proper cleanup of resources — avoids 'unclosed transport' on Windows."""
+        # 1. Cancel any lingering active tasks
+        for task in list(self._active_tasks):
+            if not task.done():
+                task.cancel()
+        if self._active_tasks:
+            await asyncio.gather(*self._active_tasks, return_exceptions=True)
+            self._active_tasks.clear()
+
+        # 2. Close the SmartClient (and its underlying httpx.AsyncClient)
         if self._client:
-            await self._client.close()
+            try:
+                await self._client.close()
+            except Exception as e:
+                logger.debug(f"[Cleanup] SmartClient close error (non-critical): {e}")
+            finally:
+                self._client = None
     
-    def _result(self, target: str, aborted: bool = False, error: str = None) -> ScanResult:
+    def _result(self, target: str, aborted: bool = False, error: Optional[str] = None) -> ScanResult:
         """Build result with enriched metadata."""
         result = ScanResult(
             target=target,
@@ -587,7 +608,7 @@ class ScanOrchestrator:
         )
         # Attach extra metadata to the result object
         result.fingerprint = self._fingerprint.to_dict() if self._fingerprint else None
-        result.evidence_summary = self._evidence.summary() if self._evidence else None
+        result.evidence_summary = self._evidence.summary() if self._evidence.get_all_records() else None
         result.scan_profile = self.config.scan_profile
         return result
     

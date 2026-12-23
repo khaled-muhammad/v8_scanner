@@ -84,7 +84,7 @@ class ResponseClassifier:
         304: ResponseType.SUCCESS,
         400: ResponseType.CLIENT_ERROR,
         401: ResponseType.AUTH_REQUIRED,
-        403: ResponseType.WAF_BLOCK,  # Often WAF, needs body check
+        403: ResponseType.AUTH_REQUIRED,  # Only upgrade to WAF_BLOCK when body matches a WAF signature
         404: ResponseType.NOT_FOUND,
         405: ResponseType.CLIENT_ERROR,
         406: ResponseType.WAF_BLOCK,  # ModSecurity often returns this
@@ -218,8 +218,8 @@ class ResponseClassifier:
                     evidence.append(f"WAF pattern: {pattern.pattern}")
                     break
         
-        # Check for rate limiting
-        if status_code == 429 or any(p.search(body_lower) for p in self._rate_regex):
+        # Check for rate limiting (only on 429 or short error bodies)
+        if status_code == 429 or (status_code >= 400 and any(p.search(body_lower) for p in self._rate_regex)):
             response_type = ResponseType.RATE_LIMIT
             confidence = 0.95
             evidence.append("Rate limit pattern detected")
@@ -232,17 +232,19 @@ class ResponseClassifier:
                 except ValueError:
                     pass
         
-        # Check for CAPTCHA
-        if any(p.search(body_lower) for p in self._captcha_regex):
-            response_type = ResponseType.CAPTCHA
-            confidence = 0.85
-            evidence.append("CAPTCHA challenge detected")
+        # Check for CAPTCHA (skip full normal 200 OK pages)
+        if status_code in (403, 429, 503) or (status_code == 200 and len(body) < 8000):
+            if any(p.search(body_lower) for p in self._captcha_regex):
+                response_type = ResponseType.CAPTCHA
+                confidence = 0.85
+                evidence.append("CAPTCHA challenge detected")
         
-        # Check for JS challenge
-        if any(p.search(body_lower) for p in self._js_regex):
-            response_type = ResponseType.JS_CHALLENGE
-            confidence = 0.85
-            evidence.append("JavaScript challenge detected")
+        # Check for JS challenge (skip full normal 200 OK SPA pages)
+        if status_code in (403, 429, 503) or (status_code == 200 and len(body) < 8000):
+            if any(p.search(body_lower) for p in self._js_regex):
+                response_type = ResponseType.JS_CHALLENGE
+                confidence = 0.85
+                evidence.append("JavaScript challenge detected")
         
         # Get retry strategy
         strategy = self.RETRY_STRATEGIES.get(response_type, self.RETRY_STRATEGIES[ResponseType.UNKNOWN])

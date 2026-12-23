@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Settings - SecureVault{% endblock %}
+{% block title %}Settings — MedPortal{% endblock %}
 
 {% block content %}
 <div class="settings-page">
@@ -16,14 +16,18 @@
     {% endif %}
 
     <div class="settings-card">
-        <h3>Update Email</h3>
+        <h3>Update Contact Information</h3>
         <!-- VULNERABLE: No CSRF token -->
         <form method="POST" class="settings-form">
             <div class="form-group">
-                <label for="email">New Email Address</label>
+                <label for="email">Email Address</label>
                 <input type="email" id="email" name="email" placeholder="Enter new email">
             </div>
-            <button type="submit" class="btn btn-primary">Update Email</button>
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input type="text" id="phone" name="phone" placeholder="Enter phone number">
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
         </form>
     </div>
 
@@ -31,6 +35,7 @@
         <h3>Your Profile</h3>
         <p><strong>Username:</strong> {{ user.username }}</p>
         <p><strong>Role:</strong> {{ user.role }}</p>
+        <p><strong>Department:</strong> {{ user.dept }}</p>
     </div>
 </div>
 {% endblock %}

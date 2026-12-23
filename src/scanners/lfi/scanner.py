@@ -66,6 +66,7 @@ class LFIScanner(BaseScanner):
         self.settings = config  # Use config as settings
         self.findings = []
         self._baseline_responses: Dict[Tuple[str, str, str], str] = {}
+        self._disallowed_methods: set = set()
         self._poc_warning_emitted = False
 
     def reset_state(self) -> None:
@@ -73,9 +74,10 @@ class LFIScanner(BaseScanner):
         self._baseline_responses.clear()
         self._poc_warning_emitted = False
 
-    async def scan(self, url, param_list=None):
+    async def scan(self, target: str, **kwargs) -> list:
+        url = target
+        param_list = kwargs.get("param_list")
         logger.debug(f"[LFI] Testing {url} with params: {param_list}")
-        url = ensure_url_protocol(url)
         params_to_test = param_list or ["file", "path", "page", "doc", "url"]
         payloads = LFI_PAYLOADS
         try:
@@ -88,18 +90,27 @@ class LFIScanner(BaseScanner):
         except Exception:
             pass  # Logged above or intentional skip
         for param in params_to_test:
+            initial_count = len(self.findings)
             for payload in payloads:
                 await self._test_request(url, param, payload, method="GET")
+                if len(self.findings) > initial_count:
+                    break
                 await self._rate_limit(url)
                 await self._test_request(url, param, payload, method="POST")
+                if len(self.findings) > initial_count:
+                    break
                 await self._rate_limit(url)
                 await self._test_request(
                     url, param, payload, method="POST", json_mode=True
                 )
+                if len(self.findings) > initial_count:
+                    break
                 await self._rate_limit(url)
         return self.findings
 
     async def _test_request(self, url, param, payload, method="GET", json_mode=False):
+        if (url, method) in self._disallowed_methods:
+            return
         poc_enabled = self._is_poc_enabled()
         headers = get_headers(session_manager=self.session_manager, deterministic=True)
         attempts = max(1, int(getattr(self.config, "max_retries", 3)))
@@ -114,7 +125,7 @@ class LFIScanner(BaseScanner):
             logger.debug(
                 f"[LFI] Trying {method} {url} param={param} payload={payload} json={json_mode}"
             )
-            request_kwargs = {
+            request_kwargs: Dict[str, Any] = {
                 "headers": headers,
             }
             if method == "GET":
@@ -130,7 +141,7 @@ class LFIScanner(BaseScanner):
             if not json_mode:
                 r = await self._cached_request(url, param, payload, method=method)
 
-            if r is None:
+            if r is None and self.client is not None:
                 r = await resilient_request(
                     self.client,
                     method,
@@ -139,9 +150,13 @@ class LFIScanner(BaseScanner):
                     log=logger,
                     **request_kwargs,
                 )
-            logger.debug(
-                f"[LFI] Got response: status={r.status_code} length={len(r.text)}"
-            )
+            if r:
+                logger.debug(
+                    f"[LFI] Got response: status={r.status_code} length={len(r.text)}"
+                )
+                if r.status_code == 405:
+                    self._disallowed_methods.add((url, method))
+                    return
             if r:
                 # 🔥 FIX Issue #2: Get baseline response for comparison
                 baseline_key = (url, param, method)
@@ -157,9 +172,11 @@ class LFIScanner(BaseScanner):
                         elif json_mode:
                             baseline_kwargs["json"] = {param: "1"}
                         
-                        baseline_r = await resilient_request(
-                            self.client, method, url, attempts=1, log=logger, **baseline_kwargs
-                        )
+                        baseline_r = None
+                        if self.client is not None:
+                            baseline_r = await resilient_request(
+                                self.client, method, url, attempts=1, log=logger, **baseline_kwargs
+                            )
                         if baseline_r:
                             self._baseline_responses[baseline_key] = baseline_r.text[:5000]
                     except Exception:
@@ -224,21 +241,22 @@ class LFIScanner(BaseScanner):
                         confidence_score = max(0, confidence_score - 20)
                         evidence_parts.append("HTML_PENALTY_APPLIED")
 
-                # 2) Windows system files indicators
+                # 2) Windows system files indicators (baseline-diffed; hosts handled by strict hosts_regex above)
                 windows_indicators = {
                     "boot_ini": ["[boot loader]", "[operating systems]", "multi(0)"],
-                    "hosts": ["# Copyright", "127.0.0.1", "localhost"],
                     "win_ini": ["[fonts]", "[extensions]", "[mci extensions]"],
-                    "system32": ["System32", "WINDOWS", "Microsoft"],
                 }
 
                 for file_type, indicators in windows_indicators.items():
-                    if any(indicator in r.text for indicator in indicators):
+                    if any(
+                        indicator in r.text and (not baseline_text or indicator not in baseline_text)
+                        for indicator in indicators
+                    ):
                         confidence_score += 50
                         evidence_parts.append(f"WINDOWS_{file_type.upper()}_DETECTED")
                         break
 
-                # 3) Log files indicators
+                # 3) Log files indicators (baseline-diffed)
                 log_indicators = [
                     "GET /",
                     "POST /",
@@ -247,22 +265,30 @@ class LFIScanner(BaseScanner):
                     "HTTP/1.1",
                     "access.log",
                 ]
-                if any(indicator in r.text for indicator in log_indicators):
+                if any(
+                    indicator in r.text and (not baseline_text or indicator not in baseline_text)
+                    for indicator in log_indicators
+                ):
                     confidence_score += 40
                     evidence_parts.append("LOG_FILE_DETECTED")
 
-                # 4) Configuration files
+                # 4) Configuration files (ignoring standard XML feeds / HTML responses)
+                is_xml_feed = r.headers.get('content-type', '').startswith(('application/rss+xml', 'application/xml', 'text/xml')) or r.text.strip().startswith('<?xml')
                 config_indicators = [
                     "<?php",
-                    "<?xml",
                     "define('DB_PASSWORD'",
                     "define(\"DB_PASSWORD\"",
                     "jdbc:mysql:",
                     "jdbc:postgresql:",
                 ]
-                if any(indicator in r.text for indicator in config_indicators):
-                    confidence_score += 35
-                    evidence_parts.append("CONFIG_FILE_DETECTED")
+                if not is_xml_feed:
+                    config_indicators.append("<?xml")
+
+                for ind in config_indicators:
+                    if ind in r.text and (not baseline_text or ind not in baseline_text):
+                        confidence_score += 35
+                        evidence_parts.append("CONFIG_FILE_DETECTED")
+                        break
 
                 # 5) Source code exposure
                 source_indicators = [
@@ -367,6 +393,8 @@ class LFIScanner(BaseScanner):
         finding_ref: Optional[dict] = None,
     ) -> None:
         # PoC: Fetch another sensitive file
+        if not self.client:
+            return
         poc_files = ["/etc/shadow", "/proc/self/environ", "C:\\boot.ini"]
         for poc in poc_files:
             params = {param: poc}

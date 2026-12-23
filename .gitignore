@@ -114,3 +114,15 @@ node_modules/
 
 # Local Netlify folder
 .netlify
+
+# Runtime outputs, demo DB, and local agent/council artifacts
+reports/
+logs/
+medportal.db
+*.db
+.agent/
+.arena/
+council-report-*.html
+council-transcript-*.md
+*.egg-info/
+.pytest_cache/

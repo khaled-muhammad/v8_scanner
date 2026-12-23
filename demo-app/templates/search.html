@@ -1,34 +1,38 @@
 {% extends "base.html" %}
 
-{% block title %}Search - SecureVault{% endblock %}
+{% block title %}Find a Doctor — MedPortal{% endblock %}
 
 {% block content %}
 <div class="search-page">
     <div class="search-header">
-        <h1><i data-lucide="search"></i> Search Users</h1>
+        <h1><i data-lucide="stethoscope"></i> Find a Doctor</h1>
     </div>
 
     <form action="/search" method="GET" class="search-form">
-        <input type="text" name="q" value="{{ query }}" placeholder="Search for users...">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search by name or specialty...">
         <button type="submit" class="btn btn-primary">Search</button>
     </form>
 
     {% if query %}
     <div class="search-results">
+        <!-- VULNERABLE: Reflected XSS — query rendered with |safe -->
         <h3>Results for: {{ query | safe }}</h3>
 
         {% if results %}
         <ul class="result-list">
-            {% for user in results %}
+            {% for doc in results %}
             <li>
                 <i data-lucide="user"></i>
-                <span>{{ user.username }}</span>
-                <span class="email">{{ user.email }}</span>
+                <div>
+                    <span class="doctor-name">{{ doc.full_name }}</span>
+                    <span class="doctor-specialty">{{ doc.specialty }}</span>
+                    <span class="doctor-email">{{ doc.email }}</span>
+                </div>
             </li>
             {% endfor %}
         </ul>
         {% else %}
-        <p class="no-results">No users found matching "{{ query | safe }}"</p>
+        <p class="no-results">No doctors found matching "{{ query | safe }}"</p>
         {% endif %}
     </div>
     {% endif %}

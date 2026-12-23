@@ -63,6 +63,10 @@ class OpenRedirectScanner(BaseScanner):
         method: str = "GET",
         json_mode: bool = False,
     ) -> None:
+        if not hasattr(self, "_disallowed_methods"):
+            self._disallowed_methods = set()
+        if (url, method) in self._disallowed_methods:
+            return
         headers = get_headers(session_manager=self.session_manager, deterministic=True)
         attempts = max(1, int(getattr(self.config, "max_retries", 3)))
         params = {param: payload}
@@ -99,6 +103,9 @@ class OpenRedirectScanner(BaseScanner):
             logger.debug(
                 f"[OpenRedirect] Got response: status={r.status_code} final_url={str(r.url)}"
             )
+            if r and r.status_code == 405:
+                self._disallowed_methods.add((url, method))
+                return
             
             # 🔥 FIX: Only report if there's an ACTUAL redirect to evil domain
             # Not just URL parameter reflection

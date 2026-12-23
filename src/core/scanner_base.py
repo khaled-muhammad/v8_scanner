@@ -6,12 +6,17 @@ Base class and types for all scanners.
 
 import logging
 from abc import ABC, abstractmethod
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
+
+# Per-task isolated execution state so concurrent execute() calls never clobber each other
+_current_findings: ContextVar[Optional[List[Dict[str, Any]]]] = ContextVar("_current_findings", default=None)
+_current_callback: ContextVar[Optional[Callable[[Dict[str, Any]], None]]] = ContextVar("_current_callback", default=None)
 
 
 class Severity(Enum):
@@ -60,9 +65,9 @@ class BaseScanner(ABC):
     Base class for all vulnerability scanners.
     """
     
-    def __init__(self, config=None, client=None, **kwargs):
+    def __init__(self, config: Any = None, client: Any = None, **kwargs):
         self.config = config
-        self.client = client
+        self.client: Any = client
         self.logger = logging.getLogger(self.__class__.__name__)
         self.on_finding_callback = None
         self.findings: List[Dict[str, Any]] = []
@@ -85,9 +90,10 @@ class BaseScanner(ABC):
         pass  # Logged above or intentional skip
     
     async def execute(self, target: str, on_finding=None) -> List[Dict]:
-        """Execute scan and return findings as dicts."""
-        self.on_finding_callback = on_finding
-        self.reset_state()
+        """Execute scan with per-task isolated findings and callback."""
+        local_findings: List[Dict[str, Any]] = []
+        tok_f = _current_findings.set(local_findings)
+        tok_cb = _current_callback.set(on_finding)
         try:
             results = await self.scan(target)
             
@@ -100,21 +106,25 @@ class BaseScanner(ABC):
                     findings.append(item.to_dict())
             
             # Merge any findings reported via log_result() that weren't in the return
-            for f in self.findings:
+            for f in local_findings:
                 if f not in findings:
                     findings.append(f)
             
             return findings
         except Exception as e:
             self.logger.error(f"Scan failed: {e}")
-            # Return any findings collected via callbacks before the crash
-            return list(self.findings)
+            # Return any findings collected before the crash
+            return list(local_findings)
+        finally:
+            _current_findings.reset(tok_f)
+            _current_callback.reset(tok_cb)
     
     def report_finding(self, vulnerability: Vulnerability) -> None:
-        """Report a finding immediately if callback is set."""
-        if self.on_finding_callback:
+        """Report a finding immediately using task-local callback if active."""
+        cb = _current_callback.get() or self.on_finding_callback
+        if cb:
             try:
-                self.on_finding_callback(vulnerability.to_dict())
+                cb(vulnerability.to_dict())
             except Exception as e:
                 self.logger.error(f"Error in on_finding callback: {e}")
     
@@ -211,7 +221,11 @@ class BaseScanner(ABC):
         )
         self.report_finding(vuln)
         finding_dict = vuln.to_dict()
-        self.findings.append(finding_dict)
+        local_findings = _current_findings.get()
+        if local_findings is not None:
+            local_findings.append(finding_dict)
+        else:
+            self.findings.append(finding_dict)
         return finding_dict
 
 __all__ = ["BaseScanner", "Vulnerability", "Severity"]

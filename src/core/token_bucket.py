@@ -20,9 +20,9 @@ class TokenBucket:
         capacity: int = None,
         jitter: float = 0.1,
     ):
-        self.rate = rate
-        self.capacity = capacity or int(rate * 2)
-        self.jitter = jitter
+        self.rate = max(0.05, float(rate))
+        self.capacity = max(1, int(capacity)) if capacity is not None else max(1, int(self.rate * 2))
+        self.jitter = max(0.0, float(jitter))
         
         self.tokens = float(self.capacity)
         self.last_refill = time.monotonic()
@@ -33,6 +33,7 @@ class TokenBucket:
         waited = 0.0
         
         while True:
+            jitter_wait = 0.0
             async with self._lock:
                 self._refill()
                 
@@ -40,29 +41,32 @@ class TokenBucket:
                     self.tokens -= tokens
                     if self.jitter > 0 and waited == 0:
                         jitter_wait = random.uniform(0, self.jitter / self.rate)
-                        if jitter_wait > 0.001:
-                            await asyncio.sleep(jitter_wait)
-                            waited += jitter_wait
-                    return waited
-                
-                tokens_needed = tokens - self.tokens
-                wait_time = tokens_needed / self.rate
-                
-                if self.jitter > 0:
-                    jitter_amount = wait_time * self.jitter * random.uniform(-1, 1)
-                    wait_time = max(0.001, wait_time + jitter_amount)
+                    wait_time = 0.0
+                else:
+                    tokens_needed = tokens - self.tokens
+                    wait_time = tokens_needed / self.rate
+                    if self.jitter > 0:
+                        jitter_amount = wait_time * self.jitter * random.uniform(-1, 1)
+                        wait_time = max(0.001, wait_time + jitter_amount)
+            
+            if wait_time == 0.0:
+                if jitter_wait > 0.001:
+                    await asyncio.sleep(jitter_wait)
+                    waited += jitter_wait
+                return waited
             
             await asyncio.sleep(wait_time)
             waited += wait_time
     
     def _refill(self) -> None:
         now = time.monotonic()
-        elapsed = now - self.last_refill
+        elapsed = max(0.0, now - self.last_refill)
         self.tokens = min(self.capacity, self.tokens + elapsed * self.rate)
         self.last_refill = now
     
     def set_rate(self, new_rate: float) -> None:
-        self.rate = max(0.1, new_rate)
+        self._refill()
+        self.rate = max(0.05, float(new_rate))
 
 
 __all__ = ["TokenBucket"]

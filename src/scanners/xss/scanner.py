@@ -95,6 +95,11 @@ class XSSScanner(BaseScanner):
         target_url = self._inject_param(url, params, param, canister)
         try:
             resp = await self.client.get(target_url, vuln_type="xss")
+            content_type = (resp.headers.get("content-type") or "").lower()
+            if content_type and not any(
+                ct in content_type for ct in ("text/html", "application/xhtml", "image/svg")
+            ):
+                return False, ""
             body = resp.text
             if canister not in body:
                 return False, ""

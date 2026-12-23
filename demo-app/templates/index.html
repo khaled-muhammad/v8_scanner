@@ -1,56 +1,45 @@
 {% extends "base.html" %}
 
-{% block title %}SecureVault - Secure File Storage{% endblock %}
+{% block title %}MedPortal — Patient Portal{% endblock %}
 
 {% block content %}
 <div class="hero">
-    <div class="hero-content">
-        <h1>Welcome to <span class="gradient-text">SecureVault</span></h1>
-        <p class="hero-subtitle">The most secure way to store and manage your files in the cloud.</p>
+    <h1><i data-lucide="shield-check"></i> Welcome to MedPortal</h1>
+    <p>Your secure gateway to healthcare. Book appointments, view lab results, and message your doctor.</p>
 
-        <div class="feature-grid">
-            <div class="feature-card">
-                <i data-lucide="lock"></i>
-                <h3>End-to-End Encryption</h3>
-                <p>Your files are encrypted with military-grade AES-256.</p>
-            </div>
-            <div class="feature-card">
-                <i data-lucide="cloud"></i>
-                <h3>Cloud Storage</h3>
-                <p>Access your files from anywhere, anytime.</p>
-            </div>
-            <div class="feature-card">
-                <i data-lucide="users"></i>
-                <h3>Team Collaboration</h3>
-                <p>Share files securely with your team.</p>
-            </div>
-        </div>
-
-        {% if not user %}
-        <div class="cta-buttons">
-            <a href="/register" class="btn btn-primary">Get Started Free</a>
-            <a href="/login" class="btn btn-secondary">Sign In</a>
-        </div>
-        {% else %}
-        <div class="cta-buttons">
-            <a href="/dashboard" class="btn btn-primary">Go to Dashboard</a>
-        </div>
-        {% endif %}
+    {% if user %}
+    <div class="cta-buttons">
+        <a href="/portal" class="btn btn-primary">Go to My Portal</a>
+        <a href="/search" class="btn btn-secondary">Find a Doctor</a>
     </div>
+    {% else %}
+    <div class="cta-buttons">
+        <a href="/login" class="btn btn-primary">Patient Login</a>
+        <a href="/register" class="btn btn-secondary">Create Account</a>
+    </div>
+    {% endif %}
 </div>
 
-<section class="stats-section">
-    <div class="stat-item">
-        <span class="stat-number">10M+</span>
-        <span class="stat-label">Files Stored</span>
+<div class="features-grid">
+    <div class="feature-card">
+        <i data-lucide="calendar-check"></i>
+        <h3>Appointments</h3>
+        <p>Schedule and manage your medical appointments online.</p>
     </div>
-    <div class="stat-item">
-        <span class="stat-number">99.9%</span>
-        <span class="stat-label">Uptime</span>
+    <div class="feature-card">
+        <i data-lucide="flask-conical"></i>
+        <h3>Lab Results</h3>
+        <p>View your laboratory test results securely.</p>
     </div>
-    <div class="stat-item">
-        <span class="stat-number">256-bit</span>
-        <span class="stat-label">Encryption</span>
+    <div class="feature-card">
+        <i data-lucide="message-circle"></i>
+        <h3>Messaging</h3>
+        <p>Communicate directly with your healthcare provider.</p>
     </div>
-</section>
+    <div class="feature-card">
+        <i data-lucide="file-text"></i>
+        <h3>Medical Records</h3>
+        <p>Access your complete medical history anytime.</p>
+    </div>
+</div>
 {% endblock %}

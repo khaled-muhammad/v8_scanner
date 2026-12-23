@@ -41,8 +41,8 @@ class ReportManager:
         }
         
         try:
-            with open(filepath, 'w') as f:
-                json.dump(data, f, indent=4)
+            with open(filepath, 'w', encoding='utf-8') as f:
+                json.dump(data, f, indent=4, ensure_ascii=False)
             logger.info(f"[Reporter] JSON Results saved to {filepath}")
             
             # Auto-generate HTML as well
@@ -60,7 +60,8 @@ class ReportManager:
         return v.to_dict() if hasattr(v, 'to_dict') else {"type": str(v)}
 
     def _get_severity(self, v: Dict) -> str:
-        return v.get('severity', v.get('cvss_severity', 'info')).lower()
+        sev = v.get('severity') or v.get('cvss_severity', 'info')
+        return str(sev).lower()
 
     def _get_type(self, v: Dict) -> str:
         return v.get('type', 'Unknown')
@@ -131,17 +132,21 @@ class ReportManager:
         for idx, v in enumerate(findings):
             cards_html += self._render_finding_card(v, idx)
 
+        ai_section_html = ""
+        if cortex_summary is not None:
+            ai_section_html = self._render_ai_intelligence_section(cortex_summary)
+            
         html_content = self._build_html_shell(
             target=target,
             total=total,
             sev_counts=sev_counts,
             filter_btns=filter_btns,
             cards_html=cards_html,
-            ai_section_html=self._render_ai_intelligence_section(cortex_summary),
+            ai_section_html=ai_section_html,
         )
 
         try:
-            with open(filepath, 'w') as f:
+            with open(filepath, 'w', encoding='utf-8') as f:
                 f.write(html_content)
             logger.info(f"[Reporter] HTML Report saved to {filepath}")
             return filepath

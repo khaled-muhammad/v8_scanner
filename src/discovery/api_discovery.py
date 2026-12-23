@@ -191,14 +191,32 @@ class APIDiscovery:
         return found
 
     async def _probe_common_patterns(self, base_url: str, client) -> Set[str]:
-        """Probe common API endpoint patterns."""
+        """Probe common API endpoint patterns with SPA soft-404 filtering."""
         found = set()
+        soft404_text = ""
+        soft404_len = 0
+        try:
+            b_resp = await client.get(urljoin(base_url, "/v8_nonexistent_soft404_check_9f8a7b"))
+            if b_resp and b_resp.status_code == 200 and b_resp.text:
+                soft404_text = b_resp.text[:300]
+                soft404_len = len(b_resp.text)
+        except Exception:
+            pass
+
         for path in COMMON_API_PATTERNS:
             url = urljoin(base_url, path)
             try:
                 resp = await client.get(url)
                 if resp and resp.status_code in (200, 201, 401, 403):
-                    # Endpoint exists (even if auth-gated)
+                    # Skip SPA catch-all soft-404 200 responses
+                    if (
+                        resp.status_code == 200
+                        and soft404_text
+                        and resp.text
+                        and resp.text[:300] == soft404_text
+                        and abs(len(resp.text) - soft404_len) <= 64
+                    ):
+                        continue
                     found.add(url)
             except Exception:
                 pass

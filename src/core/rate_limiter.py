@@ -52,9 +52,9 @@ class RateLimiter:
         jitter: float = 0.1,
         recovery_threshold: int = 20,
     ):
-        self.initial_rate = initial_rate
-        self.min_rate = min_rate
-        self.max_rate = max_rate
+        self.initial_rate = max(0.05, float(initial_rate))
+        self.min_rate = min(float(min_rate), self.initial_rate)
+        self.max_rate = max(float(max_rate), self.initial_rate)
         self.recovery_threshold = recovery_threshold
         
         self._bucket = TokenBucket(rate=initial_rate, jitter=jitter)

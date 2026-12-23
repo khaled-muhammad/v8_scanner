@@ -25,9 +25,13 @@ class CSRFScanner(BaseScanner):
     async def scan(self, url, param_list=None):
         logger.debug(f"[CSRF] Testing {url} with params: {param_list}")
         url = ensure_url_protocol(url)
-        # In a real application, forms should be extracted and parsed.
-        # Here's a simplified example: checking for the absence of a CSRF token in the response
-        for method in ["GET", "POST"]:
+        from urllib.parse import urlparse
+        path_lower = urlparse(url).path.lower().rstrip("/")
+        # Exclude unauthenticated auth/registration forms from naive CSRF warnings
+        if path_lower in ("/login", "/signin", "/register", "/signup", "/logout"):
+            return self.findings
+        # Only inspect GET for HTML forms — do NOT fire blind POSTs at unknown/404 endpoints
+        for method in ["GET"]:
             try:
                 from src.utils.http_utils import resilient_request
                 
@@ -47,13 +51,14 @@ class CSRFScanner(BaseScanner):
                     logger.debug(
                         f"[CSRF] Got response: status={r.status_code} length={len(r.text)}"
                     )
-                if r:
+                if r and 200 <= r.status_code < 300:
                     # Enhanced CSRF Detection Logic
                     confidence_score = 0
                     evidence_parts = []
 
-                    # 1) Check for CSRF token absence in forms
-                    if "<form" in r.text.lower():
+                    # 1) Check for CSRF token absence in state-changing POST forms only (ignore GET search/nav forms)
+                    import re
+                    if re.search(r'<form[^>]*\bmethod\s*=\s*["\']?post["\']?', r.text, re.IGNORECASE):
                         csrf_tokens_found = []
                         csrf_patterns = [
                             r'name=["\']?csrf[_-]?token["\']?',
@@ -138,8 +143,8 @@ class CSRFScanner(BaseScanner):
                                 f"[CSRF] CSRF vulnerability detected (confidence: {confidence_score}%) for {url}"
                             )
 
-                            # Run PoC for high-confidence findings
-                            if confidence_score >= 50:
+                            # Do NOT fire live state-mutating POST PoCs unless explicitly opted in
+                            if confidence_score >= 50 and getattr(self.config, "enable_active_csrf_poc", False):
                                 await self._exploit_poc(url, method, finding)
                             # Continue checking other methods instead of returning early
             except httpx.RequestError as e:

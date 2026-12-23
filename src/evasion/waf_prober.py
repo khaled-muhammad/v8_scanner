@@ -101,9 +101,9 @@ class WAFProber:
             'status_codes': [403]
         },
         'modsecurity': {
-            'headers': ['server'],  # Often shows ModSecurity version
+            'headers': ['x-mod-security', 'x-modsecurity'],  # Do NOT match generic 'server' header
             'cookies': [],
-            'content': ['modsecurity', 'mod_security', 'forbidden', 'not acceptable', 'security module'],
+            'content': ['modsecurity', 'mod_security', 'not acceptable', 'security module'],
             'status_codes': [403, 406]
         },
         'fortinet': {

@@ -109,13 +109,16 @@ class IDORScanner(BaseScanner):
         if not last_seg.isdigit():
             return
 
-        dedup_key = f"path_idor:{path}"
-        if dedup_key in self._reported:
-            return
-
         # Build base URL without the ID
         base_path = '/'.join(segments[:-1])
         base_url = f"{parsed.scheme}://{parsed.netloc}{base_path}"
+
+        # Normalize dedup key to the base path pattern (not the trailing numeric ID)
+        # and claim it BEFORE launching async probes to avoid concurrent duplicate scans.
+        dedup_key = f"path_idor:{base_path}"
+        if dedup_key in self._reported:
+            return
+        self._reported.add(dedup_key)
 
         logger.info(f"[IDOR] Testing path parameter: {url} (ID={last_seg})")
 
@@ -126,17 +129,28 @@ class IDORScanner(BaseScanner):
         for test_id in path_test_ids:
             test_url = f"{base_url}/{test_id}"
             sig = await self._get_response_signature(test_url)
-            if sig[0] is not None:
+            # Only consider valid 2xx responses — ignore 404/403/401/302/5xx/0
+            if sig[0] is not None and sig[2] is not None and 200 <= sig[2] < 300:
                 responses[test_id] = sig
             await asyncio.sleep(0.05)
 
         if len(responses) < 2:
+            # Roll back claim if we didn't find >=2 valid 2xx responses
+            self._reported.discard(dedup_key)
             return
 
-        # Analyze responses
+        # Analyze ONLY 2xx responses
         unique_hashes = set(r[0] for r in responses.values())
         statuses = set(r[2] for r in responses.values())
         lengths = [r[1] for r in responses.values()]
+
+        # Repeatability sanity check: if re-fetching the same ID produces a
+        # different hash, the page contains dynamic noise (timestamps/request IDs).
+        first_id = next(iter(responses.keys()))
+        repeat_sig = await self._get_response_signature(f"{base_url}/{first_id}")
+        if repeat_sig[0] is not None and repeat_sig[0] != responses[first_id][0]:
+            logger.debug(f"[IDOR] Skipping {base_url}/{{ID}} — non-deterministic response for same ID")
+            return
 
         confidence = 0
         evidence_parts = []
@@ -149,11 +163,6 @@ class IDORScanner(BaseScanner):
             if max_diff > 100:
                 confidence += 20
                 evidence_parts.append(f"SIGNIFICANT_LENGTH_VARIATION({max_diff}b)")
-
-        # Mixed status codes (some IDs exist, some don't)
-        if len(statuses) > 1 and 200 in statuses:
-            confidence += 30
-            evidence_parts.append(f"MIXED_STATUS_CODES({','.join(str(s) for s in sorted(statuses))})")
 
         # Check for sensitive data in first valid response
         for test_id in path_test_ids:
@@ -181,9 +190,8 @@ class IDORScanner(BaseScanner):
                 break
 
         if confidence < 50:
+            self._reported.discard(dedup_key)
             return
-
-        self._reported.add(dedup_key)
         severity = "critical" if confidence >= 90 else "high" if confidence >= 70 else "medium"
 
         # Build evidence

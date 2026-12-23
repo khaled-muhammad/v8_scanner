@@ -1,11 +1,11 @@
 import os
 
-# INTENTIONALLY WEAK - for JWT attack demonstrations
-SECRET_KEY = "supersecretkey123"
+# INTENTIONALLY WEAK — for JWT attack demonstrations
+SECRET_KEY = "m3dp0rt4l_k3y!@#"
 JWT_ALGORITHM = "HS256"
 
 # Database
-DATABASE = "securevault.db"
+DATABASE = "medportal.db"
 
 # Server
 DEBUG = True

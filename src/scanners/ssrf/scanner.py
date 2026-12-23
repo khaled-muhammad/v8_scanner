@@ -83,6 +83,8 @@ class SSRFScanner(BaseScanner):
         self.session_manager = None
         self.settings = config  # Use config as settings
         self.findings = []
+        self._baseline_cache = {}
+        self._disallowed_methods = set()
 
     async def scan(self, url, param_list=None):
         logger.debug(f"[SSRF] Testing {url} with params: {param_list}")
@@ -106,14 +108,21 @@ class SSRFScanner(BaseScanner):
         except Exception:
             pass  # Logged above or intentional skip
         for param in params_to_test:
+            initial_count = len(self.findings)
             for payload in payloads:
                 await self._test_request(url, param, payload, method="GET")
+                if len(self.findings) > initial_count:
+                    break
                 await self._rate_limit(url)
                 await self._test_request(url, param, payload, method="POST")
+                if len(self.findings) > initial_count:
+                    break
                 await self._rate_limit(url)
                 await self._test_request(
                     url, param, payload, method="POST", json_mode=True
                 )
+                if len(self.findings) > initial_count:
+                    break
                 await self._rate_limit(url)
         return self.findings
 
@@ -127,6 +136,8 @@ class SSRFScanner(BaseScanner):
         json_mode: bool = False,
         header_inject: bool = False,
     ) -> None:
+        if (url, method) in self._disallowed_methods:
+            return
         headers = get_headers(session_manager=self.session_manager, deterministic=True)
         attempts = max(1, int(getattr(self.config, "max_retries", 3)))
         params = {param: payload}
@@ -165,7 +176,31 @@ class SSRFScanner(BaseScanner):
             logger.debug(
                 f"[SSRF] Got response: status={r.status_code} length={len(r.text)}"
             )
+            if r and r.status_code == 405:
+                self._disallowed_methods.add((url, method))
+                return
             if r:
+                # Baseline diffing: fetch clean baseline once per (url, param, method, json_mode)
+                bkey = (url, param, method, json_mode)
+                if bkey not in self._baseline_cache:
+                    try:
+                        b_kwargs = {"headers": headers}
+                        if method == "GET":
+                            b_kwargs["params"] = {param: "baseline_check"}
+                        elif json_mode:
+                            b_kwargs["json"] = {param: "baseline_check"}
+                        else:
+                            b_kwargs["data"] = {param: "baseline_check"}
+                        b_resp = await resilient_request(
+                            self.client, method, url, attempts=1, log=logger, **b_kwargs
+                        )
+                        self._baseline_cache[bkey] = b_resp.text if b_resp else ""
+                    except Exception:
+                        self._baseline_cache[bkey] = ""
+                baseline_text = self._baseline_cache.get(bkey, "")
+                baseline_lower = baseline_text.lower()
+                resp_lower = r.text.lower()
+
                 # Enhanced SSRF Detection Logic
                 confidence_score = 0
                 evidence_parts = []
@@ -179,7 +214,10 @@ class SSRFScanner(BaseScanner):
                     "instance-type",
                     "meta-data/",  # AWS specific path
                 ]
-                aws_matches = sum(1 for ind in aws_indicators if ind in r.text.lower())
+                aws_matches = sum(
+                    1 for ind in aws_indicators
+                    if ind in resp_lower and ind not in baseline_lower
+                )
                 if aws_matches >= 2:  # Require at least 2 indicators
                     confidence_score += 70
                     evidence_parts.append(f"AWS_METADATA_DETECTED_{aws_matches}_MATCHES")
@@ -224,7 +262,10 @@ class SSRFScanner(BaseScanner):
                     "[boot loader]",
                     "PATH=",
                 ]
-                if any(indicator in r.text for indicator in file_indicators):
+                if any(
+                    indicator in r.text and indicator not in baseline_text
+                    for indicator in file_indicators
+                ):
                     confidence_score += 50
                     evidence_parts.append("FILE_INCLUSION_DETECTED")
 
@@ -239,9 +280,11 @@ class SSRFScanner(BaseScanner):
                 }
 
                 for service, indicators in service_indicators.items():
-                    # Require stronger matching (checks all provided indicators if multiple, or at least one strong one)
-                    # Here we just check if any exists, but the indicators are now specific
-                    if any(indicator in r.text for indicator in indicators):
+                    # Require indicator to be NEW (not already in baseline response)
+                    if any(
+                        indicator in r.text and indicator not in baseline_text
+                        for indicator in indicators
+                    ):
                         confidence_score += 40
                         evidence_parts.append(f"INTERNAL_{service.upper()}_DETECTED")
                         break

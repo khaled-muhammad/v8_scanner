@@ -114,8 +114,15 @@ class RCEScanner(BaseScanner):
             
             body = resp.text
             
-            # Check for V8 marker
-            if "v8_rce_" in body and "_confirmed" in body:
+            # Check for V8 marker — reject plain reflection of unevaluated payload
+            if (
+                "v8_rce_" in body
+                and "_confirmed" in body
+                and payload not in body
+                and "$(whoami)" not in body
+                and "%username%" not in body
+                and "v8_rce_" not in (baseline_body or "")
+            ):
                 return Vulnerability(
                     vuln_type="RCE (Command Injection)",
                     url=target_url,

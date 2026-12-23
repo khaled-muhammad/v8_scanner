@@ -39,7 +39,7 @@ class InfoDisclosureScanner(BaseScanner):
     SENSITIVE_PATTERNS = [
         # Environment variables
         (r'"(?:PATH|HOME|USER|SHELL|LANG|PWD|HOSTNAME|LOGNAME)"', "ENV_VARIABLES_EXPOSED", Severity.HIGH),
-        (r'"(?:AWS_SECRET|AWS_ACCESS|AZURE_|GCP_|GOOGLE_)", ', "CLOUD_CREDENTIALS_EXPOSED", Severity.CRITICAL),
+        (r'"(?:AWS_SECRET|AWS_ACCESS|AZURE_|GCP_|GOOGLE_)[^"]*"', "CLOUD_CREDENTIALS_EXPOSED", Severity.CRITICAL),
         (r'"(?:DATABASE_URL|DB_PASSWORD|DB_HOST|REDIS_URL)"', "DATABASE_CREDENTIALS_EXPOSED", Severity.CRITICAL),
         (r'"(?:SECRET_KEY|JWT_SECRET|API_KEY|PRIVATE_KEY)"', "SECRET_KEYS_EXPOSED", Severity.CRITICAL),
 
@@ -76,15 +76,19 @@ class InfoDisclosureScanner(BaseScanner):
         vulns = await self._check_url(target)
         vulnerabilities.extend(vulns)
 
-        # Strategy 2: Probe common debug/info endpoints
+        # Strategy 2: Probe common debug/info endpoints ONCE per origin
         from urllib.parse import urlparse
         parsed = urlparse(target)
         base_url = f"{parsed.scheme}://{parsed.netloc}"
 
-        for path in self.PROBE_PATHS:
-            probe_url = f"{base_url}{path}"
-            vulns = await self._check_url(probe_url)
-            vulnerabilities.extend(vulns)
+        if not hasattr(self, "_probed_origins"):
+            self._probed_origins = set()
+        if base_url not in self._probed_origins:
+            self._probed_origins.add(base_url)
+            for path in self.PROBE_PATHS:
+                probe_url = f"{base_url}{path}"
+                vulns = await self._check_url(probe_url)
+                vulnerabilities.extend(vulns)
 
         return vulnerabilities
 

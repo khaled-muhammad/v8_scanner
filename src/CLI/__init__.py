@@ -4,6 +4,7 @@ CLI Main Entry Point - Package coordinator.
 
 import sys
 import asyncio
+from src.utils.logging import setup_logging
 import os
 import logging
 
@@ -50,13 +51,14 @@ async def main():
             os.makedirs(log_dir, exist_ok=True)
             log_file = f"{log_dir}/scan_{int(asyncio.get_event_loop().time())}.log"
             
-            logging.basicConfig(
-                level=logging.DEBUG if args.debug else logging.INFO,
-                format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-                handlers=[
-                    logging.StreamHandler(sys.stdout),
-                    logging.FileHandler(log_file)
-                ]
+            # Use the project's setup_logging() which automatically mutes
+            # noisy third-party loggers (httpcore, httpx, urllib3, asyncio)
+            # that otherwise flood the log with ~37K useless DEBUG lines.
+            setup_logging(
+                level="DEBUG" if args.debug else "INFO",
+                log_file=log_file,
+                verbose=args.verbose,
+                debug=args.debug,
             )
             print(f"[*] Logging enabled: {log_file}")
         

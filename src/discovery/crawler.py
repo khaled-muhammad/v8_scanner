@@ -15,6 +15,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Set
+from html import unescape as html_unescape
 from urllib.parse import urlparse, urljoin, urlencode, urlunparse
 
 logger = logging.getLogger(__name__)
@@ -249,7 +250,7 @@ class FastCrawler:
                 link = link.strip()
                 if not link or link.startswith(('javascript:', 'mailto:', 'data:', 'tel:', '#')):
                     continue
-                full_url = urljoin(url, link).split('#')[0]
+                full_url = urljoin(url, html_unescape(link)).split('#')[0]
                 if self._is_seen(full_url):
                     continue
                 parsed = urlparse(full_url)
@@ -276,7 +277,7 @@ class FastCrawler:
             # Action
             am = re.search(r'action=["\']([^"\']*)["\']', form_tag, re.I)
             action = am.group(1) if am else ""
-            action_url = urljoin(page_url, action) if action else page_url
+            action_url = urljoin(page_url, html_unescape(action)) if action else page_url
 
             # Method
             mm = re.search(r'method=["\']([^"\']*)["\']', form_tag, re.I)
@@ -313,28 +314,40 @@ class FastCrawler:
     # Phase 2: Path Brute-Force
     # ────────────────────────────────────────────────────────────
 
+    # Paths that destroy an authenticated session if visited during active crawling
+    LOGOUT_DENYLIST = ("/logout", "/signout", "/sign-out", "/log-out", "/auth/logout")
+
+    def _is_logout_url(self, url: str) -> bool:
+        path = urlparse(url).path.lower().rstrip("/")
+        return any(path == d or path.endswith(d) for d in self.LOGOUT_DENYLIST)
+
     async def _brute_force_paths(self):
         sem = asyncio.Semaphore(20)
 
         async def probe(path: str):
             async with sem:
                 url = f"{self.base_url}{path}"
-                if self._is_seen(url):
+                if self._is_seen(url) or self._is_logout_url(url):
                     return
                 try:
-                    resp = await self.client.get(url)
-                    if resp and resp.status_code != 404:
-                        self._mark_seen(url)
-                        self.discovered_urls.add(url)
-                        # Extract extras from live pages
-                        if resp.text and resp.status_code in (200, 301, 302):
-                            self._extract_forms(resp.text, url)
-                            for link in re.findall(r'href=["\']([^"\'#]+)["\']', resp.text, re.I):
-                                full = urljoin(url, link.strip()).split('#')[0]
-                                p = urlparse(full)
-                                if p.netloc == self.base_domain and not self._is_seen(full):
-                                    self._mark_seen(full)
-                                    self.discovered_urls.add(full)
+                    # Do NOT follow redirects blindly so 302 -> /login is preserved
+                    resp = await self.client.get(url, follow_redirects=False)
+                    if not resp or resp.status_code in (404, 405, 410, 502, 503, 504):
+                        return
+                    # Skip generic 403/500 unless it looks like an auth-gated real endpoint
+                    self._mark_seen(url)
+                    self.discovered_urls.add(url)
+                    # Extract extras only from live 200 OK pages
+                    if resp.text and resp.status_code == 200:
+                        self._extract_forms(resp.text, url)
+                        for link in re.findall(r'href=["\']([^"\'#]+)["\']', resp.text, re.I):
+                            full = urljoin(url, html_unescape(link.strip())).split('#')[0]
+                            if self._is_logout_url(full):
+                                continue
+                            p = urlparse(full)
+                            if p.netloc == self.base_domain and not self._is_seen(full):
+                                self._mark_seen(full)
+                                self.discovered_urls.add(full)
                 except Exception:
                     pass
 

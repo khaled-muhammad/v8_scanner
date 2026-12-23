@@ -63,7 +63,7 @@ class BlindSQLiTester:
             f"Testing time-based blind SQLi on {url}, param={param}, method={method}"
         )
 
-        result = {
+        result: Dict[str, Any] = {
             "vulnerable": False,
             "confidence": 0,
             "evidence": [],
@@ -169,10 +169,11 @@ class BlindSQLiTester:
                         )
 
         if result["vulnerable"]:
+            payload_sample = str(result.get("successful_payload") or "")[:50]
             logger.warning(
                 f"Time-based blind SQLi detected in {url}, param={param} "
                 f"with confidence {result['confidence']}% "
-                f"(payload: {result['successful_payload'][:50]}...)"
+                f"(payload: {payload_sample}...)"
             )
         else:
             logger.info(f"No time-based blind SQLi detected in {url}, param={param}")
@@ -198,7 +199,7 @@ class BlindSQLiTester:
             f"Testing boolean-based blind SQLi on {url}, param={param}, method={method}"
         )
 
-        result = {
+        result: Dict[str, Any] = {
             "vulnerable": False,
             "confidence": 0,
             "evidence": [],
@@ -299,7 +300,7 @@ class BlindSQLiTester:
 
     async def _get_baseline_timing(
         self, url: str, param: str, method: str, json_mode: bool, cache_key: str
-    ) -> Dict[str, float]:
+    ) -> Dict[str, Any]:
         """
         Establish baseline timing for the target URL.
 

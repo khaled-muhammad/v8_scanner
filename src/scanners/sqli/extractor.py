@@ -93,7 +93,7 @@ class SQLiExtractor:
             f"Attempting data extraction from {url} via {param} ({injection_type.name})"
         )
 
-        result = {
+        result: Dict[str, Any] = {
             "success": False,
             "database_type": db_type.name if db_type else "Unknown",
             "database_name": None,
@@ -191,7 +191,7 @@ class SQLiExtractor:
         Returns:
             Dictionary with database type and version information
         """
-        result = {"db_type": None, "version": None, "evidence": []}
+        result: Dict[str, Any] = {"db_type": None, "version": None, "evidence": []}
 
         # Try to identify database from version-specific queries
         for db_type, version_queries in {
@@ -312,7 +312,7 @@ class SQLiExtractor:
         Returns:
             Dictionary with extracted data
         """
-        result = {
+        result: Dict[str, Any] = {
             "success": False,
             "database_name": None,
             "current_user": None,
@@ -413,7 +413,7 @@ class SQLiExtractor:
         Returns:
             Dictionary with extracted data
         """
-        result = {
+        result: Dict[str, Any] = {
             "success": False,
             "database_name": None,
             "current_user": None,

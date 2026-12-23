@@ -12,7 +12,7 @@ Author: V-8 Security Research Team
 """
 
 from enum import Enum
-from typing import Dict, List
+from typing import Dict, List, Optional
 from dataclasses import dataclass
 
 
@@ -414,7 +414,7 @@ ALL_PAYLOADS: Dict[DatabaseType, Dict[SQLiTechnique, List[str]]] = {
 
 def get_payloads(
     database: DatabaseType = DatabaseType.GENERIC,
-    technique: SQLiTechnique = None,
+    technique: Optional[SQLiTechnique] = None,
     evasion_level: int = 0
 ) -> List[str]:
     """
