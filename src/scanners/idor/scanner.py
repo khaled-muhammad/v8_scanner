@@ -62,10 +62,16 @@ class IDORScanner(BaseScanner):
         if baseline_status is None:
             return self.findings  # Target unreachable
 
-        # Step 2: Only test query params actually present in the URL (avoid blind param spraying)
+        # Step 2: Only test ID-like query params actually present in the URL
         from urllib.parse import urlparse as _urlparse, parse_qs as _parse_qs
         existing_qparams = list(_parse_qs(_urlparse(url).query).keys())
-        params_to_test = param_list if param_list else existing_qparams
+        id_like = [
+            p for p in existing_qparams
+            if p.lower() in ("id", "uid", "uuid", "user", "account", "profile", "record", "order", "doc", "item")
+            or p.lower().endswith("_id")
+            or p.lower().endswith("id")
+        ]
+        params_to_test = param_list if param_list else id_like
         if not params_to_test:
             return self.findings
         reactive_params: List[Tuple[str, str]] = []  # (param, method)

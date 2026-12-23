@@ -199,7 +199,10 @@ class SSRFScanner(BaseScanner):
                         self._baseline_cache[bkey] = ""
                 baseline_text = self._baseline_cache.get(bkey, "")
                 baseline_lower = baseline_text.lower()
-                resp_lower = r.text.lower()
+                # Strip verbatim reflected payload so reflected URLs never trigger metadata/file indicators
+                from urllib.parse import unquote as _unquote
+                clean_body = r.text.replace(payload, "").replace(_unquote(payload), "")
+                resp_lower = clean_body.lower()
 
                 # Enhanced SSRF Detection Logic
                 confidence_score = 0
