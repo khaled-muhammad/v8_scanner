@@ -240,7 +240,10 @@ class SSRFScanner(BaseScanner):
                     "project/project-id",
                     "instance/zone",
                 ]
-                gcp_matches = sum(1 for ind in gcp_indicators if ind in r.text.lower())
+                gcp_matches = sum(
+                    1 for ind in gcp_indicators
+                    if ind in resp_lower and ind not in baseline_lower
+                )
                 if gcp_matches >= 1:  # GCP indicators are specific enough
                     confidence_score += 60
                     evidence_parts.append("GCP_METADATA_DETECTED")
@@ -253,7 +256,10 @@ class SSRFScanner(BaseScanner):
                     "metadata/instance",   # Azure path
                 ]
                 # REMOVED: "compute" and "network" - too generic!
-                azure_matches = sum(1 for ind in azure_indicators if ind in r.text.lower())
+                azure_matches = sum(
+                    1 for ind in azure_indicators
+                    if ind in resp_lower and ind not in baseline_lower
+                )
                 if azure_matches >= 2:  # Require 2+ specific indicators
                     confidence_score += 60
                     evidence_parts.append(f"AZURE_METADATA_DETECTED_{azure_matches}_MATCHES")
